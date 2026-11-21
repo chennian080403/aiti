@@ -1,0 +1,1110 @@
+<!doctype html>
+<!-- 由 scripts/build-pages.cjs 从 page.html 生成，别手改 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI 战力测试 · AITI 段位 / AI 修仙境界</title>
+<meta name="description" content="两套好玩的 AI 水平测试：AITI 从青铜到王者测你的 AI 战力段位；AI 修仙测你的境界与流派。开源免费，不注册。">
+<style>
+/* 两套主题共用一份样式：.theme-esports（AITI 电竞暗色）、.theme-ink（修仙宣纸水墨） */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  min-height: 100vh; line-height: 1.6;
+  background: var(--bg); color: var(--fg);
+}
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
+a { color: inherit; }
+
+.theme-esports {
+  --bg: radial-gradient(1200px 600px at 50% -10%, #2a2f6b 0%, transparent 60%), linear-gradient(#0a0f1f, #121833);
+  --fg: #eef1ff; --muted: #9aa3c7; --line: #ffffff1f; --card: #ffffff0d;
+  --accent: #ffd166; --accent2: #7c5cff; --ink-on-accent: #0a0f1f; --warn: #ff6b6b;
+}
+.theme-ink {
+  --bg: #f2e8d5; --fg: #1d1d1b; --muted: #6b6255; --line: #1d1d1b26; --card: #fffaf0b0;
+  --accent: #1d1d1b; --accent2: #b3261e; --ink-on-accent: #f2e8d5; --warn: #b3261e;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif CJK SC", serif;
+}
+.theme-ink body, body.theme-ink { background-image: radial-gradient(#00000008 1px, transparent 1px); background-size: 6px 6px; }
+
+.screen { display: none; min-height: 100vh; }
+.screen.on { display: block; animation: fade .3s ease; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.wrap { max-width: 520px; margin: 0 auto; padding: 28px 20px 48px; }
+.center { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+
+/* 首页 */
+.back-home { display: inline-block; font-size: 14px; color: var(--muted); text-decoration: none; margin-bottom: 28px; }
+h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px; }
+.theme-esports h1 { background: linear-gradient(90deg, #fff, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.theme-ink h1 { font-size: 31px; letter-spacing: 0; }
+.slogan { margin: 12px 0 24px; color: var(--muted); font-size: 16px; }
+.dims { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 28px; }
+.dim-chip { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; }
+.dim-chip b { grid-row: span 2; font-size: 24px; }
+.theme-ink .dim-chip b { color: var(--accent2); font-size: 28px; }
+.dim-chip span { font-weight: 700; }
+.dim-chip small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.intro { text-align: center; color: var(--muted); font-size: 14px; margin-top: 14px; }
+.links { text-align: center; margin-top: 18px; color: var(--muted); font-size: 14px; }
+.link { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+.fine { text-align: center; color: var(--muted); font-size: 12px; margin-top: 22px; opacity: .8; }
+
+.btn { display: block; width: 100%; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); font-weight: 700; font-size: 16px; margin-top: 10px; transition: transform .1s; }
+.btn:active { transform: scale(.98); }
+.btn.primary { background: var(--accent); color: var(--ink-on-accent); border-color: transparent; }
+.theme-esports .btn.primary { background: linear-gradient(90deg, var(--accent), #ff9f43); box-shadow: 0 8px 30px #ffd16640; }
+.btn.big { padding: 18px; font-size: 19px; }
+.btn.ghost { background: none; border: 0; color: var(--muted); font-weight: 400; }
+.btn:disabled { opacity: .3; }
+
+/* 答题 */
+.q-top { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; color: var(--muted); font-size: 14px; }
+.progress { flex: 1; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+.theme-esports .progress i { background: linear-gradient(90deg, var(--accent2), var(--accent)); }
+.theme-ink .progress i { background: var(--accent2); }
+.q-card.enter { animation: slide .28s ease; }
+@keyframes slide { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+.q-dim { display: inline-block; font-size: 13px; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); margin-bottom: 14px; }
+.theme-ink .q-dim b { color: var(--accent2); }
+.q-card h2 { font-size: 22px; line-height: 1.45; margin-bottom: 22px; min-height: 64px; }
+.theme-ink .q-card h2 { font-size: 24px; }
+.options { display: grid; gap: 12px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; padding: 15px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); font-size: 16px; line-height: 1.5; transition: border-color .15s, background .15s, transform .1s; }
+.opt:active { transform: scale(.985); }
+.opt .key { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 800; border: 1px solid var(--line); color: var(--muted); }
+.opt.picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.opt.picked .key { background: var(--accent); color: var(--ink-on-accent); border-color: transparent; }
+.theme-ink .opt.picked { border-color: var(--accent2); background: #b3261e12; }
+.theme-ink .opt.picked .key { background: var(--accent2); color: #f2e8d5; }
+@media (hover: hover) { .opt:hover { border-color: color-mix(in srgb, var(--accent) 60%, transparent); } }
+#q-back { margin-top: 18px; }
+
+/* 计算中 */
+.spinner { width: 64px; height: 64px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+.theme-ink .spinner { border-top-color: var(--accent2); }
+@keyframes spin { to { transform: rotate(360deg); } }
+#l-text { font-size: 18px; color: var(--muted); }
+
+/* 结果 */
+.shared-tip { text-align: center; padding: 10px; border-radius: 12px; background: var(--card); border: 1px dashed var(--line); margin-bottom: 14px; font-size: 14px; }
+.card-img { display: block; width: 100%; height: auto; border-radius: 18px; box-shadow: 0 20px 60px #0006; }
+.theme-ink .card-img { box-shadow: 0 10px 30px #0002; border-radius: 4px; }
+.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-top: 14px; }
+.panel h3 { font-size: 18px; margin-bottom: 8px; }
+.panel p { font-size: 15px; color: var(--fg); opacity: .9; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tag { font-size: 12px; padding: 2px 10px; border-radius: 99px; background: var(--accent); color: var(--ink-on-accent); white-space: nowrap; }
+.theme-ink .tag { background: var(--accent2); color: #f2e8d5; }
+.gb { display: flex; gap: 10px; margin-top: 10px; font-size: 15px; }
+.gb .g, .gb .b { flex: none; font-size: 12px; padding: 2px 8px; border-radius: 6px; height: fit-content; margin-top: 2px; }
+.gb .g { background: #2ecc7133; color: #2ecc71; }
+.gb .b { background: #ff6b6b33; color: var(--warn); }
+.next { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.next .warn { display: inline-block; background: var(--warn); color: #fff; font-size: 12px; padding: 1px 8px; border-radius: 6px; margin-right: 8px; }
+.next .dim { color: var(--muted); }
+.dim-row { display: grid; grid-template-columns: 84px 1fr 86px; align-items: center; gap: 10px; margin: 10px 0; font-size: 14px; }
+.dim-row .n b { margin-right: 4px; }
+.theme-ink .dim-row .n b { color: var(--accent2); }
+.dim-row .bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.dim-row .bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--accent2), var(--accent)); }
+.theme-ink .dim-row .bar i { background: var(--accent); }
+.dim-row .v { text-align: right; color: var(--muted); }
+
+/* 图鉴 */
+#codex h2 { font-size: 22px; margin: 22px 0 12px; }
+.codex { display: grid; gap: 10px; }
+.codex-item { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.codex-item.me { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.theme-ink .codex-item.me { border-color: var(--accent2); box-shadow: 0 0 0 2px #b3261e30; }
+.codex-item.legend { opacity: .55; border-style: dashed; }
+.codex-item.egg { border-style: dashed; }
+.ci-head { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; flex-wrap: wrap; }
+.ci-head em { font-style: normal; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--accent); color: var(--ink-on-accent); }
+.theme-ink .ci-head em { background: var(--accent2); color: #f2e8d5; }
+.ci-head small { font-size: 12px; color: var(--muted); font-weight: 400; }
+.ci-head code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 2px 6px; border-radius: 6px; background: var(--accent); color: var(--ink-on-accent); }
+.ci-head .seal { display: inline-grid; place-items: center; width: 26px; height: 26px; background: var(--accent2); color: #f2e8d5; border-radius: 4px; font-size: 16px; }
+.tier-dot { width: 16px; height: 16px; border-radius: 4px; transform: rotate(45deg); background: linear-gradient(135deg, var(--c1), var(--c2)); }
+.theme-ink .tier-dot { display: none; }
+.codex-item p { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+.toast { position: fixed; left: 50%; bottom: 40px; transform: translate(-50%, 20px); background: #000c; color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 14px; opacity: 0; transition: .25s; pointer-events: none; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* 入口页 */
+.hub h1 { font-size: 30px; }
+.hub-card { display: block; text-decoration: none; border-radius: 22px; padding: 26px 22px; margin-top: 16px; position: relative; overflow: hidden; }
+.hub-card h2 { font-size: 26px; margin-bottom: 6px; }
+.hub-card p { font-size: 14px; opacity: .85; }
+.hub-card .go { display: inline-block; margin-top: 14px; font-weight: 800; padding: 8px 16px; border-radius: 99px; font-size: 14px; }
+.hub-card.esports { background: linear-gradient(135deg, #1b2152, #0a0f1f); color: #eef1ff; border: 1px solid #ffffff22; }
+.hub-card.esports .go { background: linear-gradient(90deg, #ffd166, #ff9f43); color: #0a0f1f; }
+.hub-card.esports .ladder { display: flex; gap: 6px; margin-top: 14px; font-size: 12px; flex-wrap: wrap; }
+.hub-card.esports .ladder span { padding: 2px 8px; border-radius: 6px; color: #0a0f1f; font-weight: 700; }
+.hub-card.ink { background: #f2e8d5; color: #1d1d1b; border: 3px double #1d1d1b; font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; }
+.hub-card.ink .go { background: #b3261e; color: #f2e8d5; }
+.hub-card.ink .ladder { margin-top: 12px; font-size: 13px; letter-spacing: 2px; color: #1d1d1b99; }
+
+</style>
+</head>
+<body class="theme-esports">
+
+<section class="screen" id="hub">
+  <div class="wrap hub">
+    <h1>你用 AI，到底几斤几两？</h1>
+    <p class="slogan">两套测试，选一个你喜欢的比喻。各 24 题，3 分钟，不注册。</p>
+
+    <a class="hub-card esports" href="#q=aiti">
+      <h2>AITI · AI 战力段位</h2>
+      <p>装备、背包、召唤、金币，四维测出你的段位和职业。氪金大佬还是一人军团？</p>
+      <div class="ladder">
+        <span style="background:#e0a36b">青铜</span><span style="background:#e6edf3">白银</span><span style="background:#ffe08a">黄金</span><span style="background:#a5f3fc">钻石</span><span style="background:#fff1a8">王者</span>
+      </div>
+      <span class="go">开始测段位 →</span>
+    </a>
+
+    <a class="hub-card ink" href="#q=xiuxian">
+      <h2>AI 修仙 · 测你的境界</h2>
+      <p>灵石是 token，功法是 Agent，藏经阁是知识库。测出你的境界和流派。</p>
+      <div class="ladder">炼气 · 筑基 · 结丹 · 元婴 · 化神 · 炼虚 · 合体 · 大乘 · 真仙 · 金仙 · 太乙</div>
+      <span class="go">开始测境界 →</span>
+    </a>
+
+    <p class="fine">开源项目 · 趣味测试，不是能力认证 · 答案只存在你自己的浏览器里</p>
+  </div>
+</section>
+
+<section class="screen" id="start">
+  <div class="wrap">
+    <a class="back-home" href="#">← 全部测试</a>
+    <h1 id="s-title"></h1>
+    <p class="slogan" id="s-slogan"></p>
+    <div class="dims" id="s-dims"></div>
+    <button class="btn primary big" id="btn-start">开始测试</button>
+    <button class="btn" id="btn-resume" hidden></button>
+    <p class="intro" id="s-intro"></p>
+    <div class="links"><button class="link" id="btn-codex">看图鉴</button> · <a class="link" id="s-other"></a></div>
+    <p class="fine">趣味测试，不是能力认证。答案只存在你自己的浏览器里，不上传。</p>
+  </div>
+</section>
+
+<section class="screen" id="quiz">
+  <div class="wrap">
+    <div class="q-top">
+      <button class="link" id="q-home">✕</button>
+      <div class="progress"><i id="q-progress"></i></div>
+      <span id="q-count"></span>
+    </div>
+    <div class="q-card" id="q-card">
+      <div class="q-dim" id="q-dim"></div>
+      <h2 id="q-text"></h2>
+      <div class="options" id="q-options"></div>
+    </div>
+    <button class="btn ghost" id="q-back">← 上一题</button>
+  </div>
+</section>
+
+<section class="screen" id="loading">
+  <div class="wrap center">
+    <div class="spinner"></div>
+    <p id="l-text"></p>
+  </div>
+</section>
+
+<section class="screen" id="result">
+  <div class="wrap">
+    <div class="shared-tip" id="r-shared" hidden>这是好友的结果 · <button class="link" id="btn-mine">我也测一下 →</button></div>
+    <img class="card-img" id="r-card" alt="">
+    <div class="row-btns">
+      <button class="btn primary" id="btn-save">保存图片</button>
+      <button class="btn" id="btn-share">分享给朋友</button>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3 id="r-cls-name"></h3><span class="tag" id="r-cls-match"></span></div>
+      <p id="r-cls-desc"></p>
+      <div class="gb"><span class="g">长处</span><span id="r-good"></span></div>
+      <div class="gb"><span class="b">短板</span><span id="r-bad"></span></div>
+    </div>
+    <div class="panel">
+      <h3 id="r-rank-name"></h3>
+      <p id="r-rank-desc"></p>
+      <p class="next" id="r-next"></p>
+    </div>
+    <div class="panel"><h3>四维</h3><div id="r-dims"></div></div>
+    <div class="row-btns">
+      <button class="btn" id="btn-retry">再测一次</button>
+      <button class="btn" id="btn-codex2">看图鉴</button>
+    </div>
+    <div class="links"><a class="link" id="r-other"></a></div>
+    <p class="fine">趣味测试，不是能力认证。想知道真实水平？用「AI 体系体检」提示词让你自己的 AI 去电脑上实测（即将开放）。</p>
+  </div>
+</section>
+
+<section class="screen" id="codex">
+  <div class="wrap">
+    <button class="link" id="btn-codex-back">← 返回</button>
+    <h2 id="c-rank-title"></h2>
+    <div class="codex" id="c-ranks"></div>
+    <h2 id="c-class-title"></h2>
+    <div class="codex" id="c-classes"></div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+<script>
+/* 计分内核：两套测试共用。纯函数，不碰页面，浏览器和 Node 都能跑。 */
+(function (root) {
+  'use strict';
+
+  function dimMax(quiz, key) {
+    return quiz.questions.filter(q => q.dim === key).length * 3;
+  }
+
+  function totalMax(quiz) {
+    return quiz.questions.length * 3;
+  }
+
+  // answers：与 quiz.questions 同序的数组，每项 0~3
+  function scoresOf(quiz, answers) {
+    const s = {};
+    quiz.dims.forEach(d => { s[d.key] = 0; });
+    quiz.questions.forEach((q, i) => { s[q.dim] += answers[i] || 0; });
+    return s;
+  }
+
+  function levelOf(quiz, v) {
+    const [m, h] = quiz.levelCuts;
+    return v >= h ? 'H' : v >= m ? 'M' : 'L';
+  }
+
+  // 段位/境界：先按总分落位，再过「关卡」——某一维不达标就卡在上一档顶上
+  function rankOf(quiz, s, total) {
+    const steps = quiz.steps;
+    let i = steps.length - 1;
+    while (i > 0 && total < steps[i].min) i--;
+    let cap = null;
+    for (const g of quiz.gates) {
+      const ok = Object.entries(g.need).every(([k, m]) => s[k] >= m);
+      if (steps[i].tier >= g.tier && !ok) {
+        while (i > 0 && steps[i].tier >= g.tier) i--;
+        cap = g;
+        break;
+      }
+    }
+    const next = steps[i + 1] || null;
+    return { index: i, step: steps[i], tier: quiz.tiers[steps[i].tier], cap, next, toNext: next && !cap ? next.min - total : 0 };
+  }
+
+  // 人设/流派：彩蛋优先；否则按四维和各人设中心点的曼哈顿距离取最近的
+  function classOf(quiz, s, total, answers) {
+    for (const e of quiz.eggs || []) {
+      if (e.test(s, total, answers, quiz)) return Object.assign({ egg: true, match: 100 }, e);
+    }
+    const c = { L: quiz.centers[0], M: quiz.centers[1], H: quiz.centers[2] };
+    // 距离一样时，看「形状」：这个人哪一维最突出，就往那一维高的人设上靠
+    const vals = quiz.dims.map(dm => s[dm.key]);
+    const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+    let best = null, bd = Infinity, bshape = -Infinity;
+    for (const cls of quiz.classes) {
+      let d = 0, shape = 0;
+      const pv = cls.pattern.map(p => c[p]);
+      const pm = pv.reduce((a, b) => a + b, 0) / pv.length;
+      quiz.dims.forEach((dm, k) => {
+        d += Math.abs(vals[k] - pv[k]);
+        shape += (vals[k] - mean) * (pv[k] - pm);
+      });
+      if (d < bd || (d === bd && shape > bshape)) { bd = d; bshape = shape; best = cls; }
+    }
+    const worst = quiz.dims.reduce((a, dm) => a + dimMax(quiz, dm.key), 0);
+    return Object.assign({ egg: false, match: Math.round((1 - bd / worst) * 100) }, best);
+  }
+
+  function evaluate(quiz, answers) {
+    const s = scoresOf(quiz, answers);
+    const total = Object.values(s).reduce((a, b) => a + b, 0);
+    const max = totalMax(quiz);
+    const dims = quiz.dims.map(d => {
+      const m = dimMax(quiz, d.key);
+      return Object.assign({}, d, { score: s[d.key], max: m, pct: s[d.key] / m, level: levelOf(quiz, s[d.key]) });
+    });
+    return {
+      scores: s,
+      total,
+      max,
+      power: Math.round(total / max * quiz.powerMax),
+      dims,
+      rank: rankOf(quiz, s, total),
+      cls: classOf(quiz, s, total, answers),
+    };
+  }
+
+  // 出题顺序：各维轮流出，避免连续几道一个味道
+  function order(quiz) {
+    const byDim = quiz.dims.map(d => quiz.questions.map((q, i) => ({ q, i })).filter(x => x.q.dim === d.key));
+    const out = [];
+    const n = Math.max(...byDim.map(a => a.length));
+    for (let k = 0; k < n; k++) byDim.forEach(a => { if (a[k]) out.push(a[k]); });
+    return out;
+  }
+
+  // 选项显示顺序：按题目 id 固定打乱（同一道题每次顺序一样，但最高分不总在最后）
+  function hash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function shuffledOptions(q) {
+    let seed = hash(q.id);
+    const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const arr = q.options.map((text, score) => ({ text, score }));
+    for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    return arr;
+  }
+
+  // 结果编码进链接：每题一位数字
+  function encode(answers) { return answers.map(a => (a == null ? 'x' : String(a))).join(''); }
+  function decode(quiz, str) {
+    if (!str || str.length !== quiz.questions.length || !/^[0-3]+$/.test(str)) return null;
+    return str.split('').map(Number);
+  }
+
+  // 给定每一维想要的分数，造一组答案（调试页、模拟脚本用）
+  function answersForDims(quiz, target) {
+    const ans = new Array(quiz.questions.length).fill(0);
+    quiz.dims.forEach(d => {
+      let left = Math.min(target[d.key] || 0, dimMax(quiz, d.key));
+      quiz.questions.forEach((q, i) => {
+        if (q.dim !== d.key) return;
+        const v = Math.min(3, left);
+        ans[i] = v; left -= v;
+      });
+    });
+    return ans;
+  }
+
+  root.QuizCore = { evaluate, order, shuffledOptions, encode, decode, answersForDims, dimMax, totalMax, levelOf };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* AITI · AI 战力段位：游戏比喻（装备、背包、召唤、金币）。改题目、改文案只改这个文件。 */
+(function (root) {
+  'use strict';
+
+  const tiers = [
+    { key: 'bronze',  name: '青铜', title: '新手村',     c1: '#e0a36b', c2: '#7a4520',
+      desc: 'AI 对你还是一个聊天框：问一句、答一句，活还得自己干。',
+      next: '让 AI 直接读写你的文件，从「复制粘贴」里毕业。' },
+    { key: 'silver',  name: '白银', title: '背包初成',   c1: '#e6edf3', c2: '#6e7b8b',
+      desc: '会让 AI 替你干活，也开始攒自己的提示词和资料了。',
+      next: '把攒下的东西写成 AI 一开工就自动读的规矩，再让它在你不在时也能干。' },
+    { key: 'gold',    name: '黄金', title: '召唤师之路', c1: '#ffe08a', c2: '#a8770f',
+      desc: 'AI 有了分工，你离开电脑，它还在干。',
+      next: '把你做出来的东西打包，让第一个人为它付钱。' },
+    { key: 'diamond', name: '钻石', title: '赏金猎人',   c1: '#a5f3fc', c2: '#7c3aed',
+      desc: 'AI 已经开始帮你挣金币。',
+      next: '获客、成交、交付里至少一环全自动，人不在钱也进。' },
+    { key: 'king',    name: '王者', title: '一人公会',   c1: '#fff1a8', c2: '#e0402f',
+      desc: '四维满格：AI 替你干活、替你记事、替你赚钱。',
+      next: '把你的打法开源出去，让别人照着你上分。' },
+  ];
+
+  // 15 个小段 + 王者（王者按星数往上加）
+  const steps = [
+    { min: 0,  tier: 0, sub: 'III' }, { min: 8,  tier: 0, sub: 'II' }, { min: 12, tier: 0, sub: 'I' },
+    { min: 16, tier: 1, sub: 'III' }, { min: 21, tier: 1, sub: 'II' }, { min: 25, tier: 1, sub: 'I' },
+    { min: 29, tier: 2, sub: 'III' }, { min: 34, tier: 2, sub: 'II' }, { min: 38, tier: 2, sub: 'I' },
+    { min: 42, tier: 3, sub: 'III' }, { min: 48, tier: 3, sub: 'II' }, { min: 53, tier: 3, sub: 'I' },
+    { min: 59, tier: 4, sub: '', stars: true },
+  ];
+
+  const dims = [
+    { key: 'gear', name: '装备', icon: '⚔️', hint: '手里的 AI 工具，和氪了多少' },
+    { key: 'bag',  name: '背包', icon: '🎒', hint: '攒下的提示词、资料、记忆' },
+    { key: 'pet',  name: '召唤', icon: '🐉', hint: '你不在时 AI 能自己干多少' },
+    { key: 'gold', name: '金币', icon: '🪙', hint: 'AI 有没有帮你挣到钱' },
+  ];
+
+  const Q = (id, dim, text, options) => ({ id, dim, text, options });
+  const questions = [
+    // 装备
+    Q('g1', 'gear', '你现在主力用的 AI 是？', [
+      '手机或搜索框里自带的那个', '网页版几个轮着用，哪个免费用哪个', '开着一个付费会员，天天用', '在终端里跑能直接改文件的 AI（Claude Code、Codex 这类）']),
+    Q('g2', 'gear', '每个月在 AI 上氪多少金？', [
+      '一分没花，免费额度够用', '偶尔充个月卡', '固定一两个订阅', '订阅加按量付费，账单要单独记']),
+    Q('g3', 'gear', '同一个活，你会换不同的 AI 来干吗？', [
+      '就认准一个', '这个答不好，换那个试试', '写东西用 A、写代码用 B，心里有数', '有一张分工表，写进了配置文件']),
+    Q('g4', 'gear', '你给 AI 装过插件、扩展或 MCP 吗？', [
+      'MCP 是什么？', '浏览器里装过一两个 AI 插件', '编辑器里装了 AI 助手', '自己配过 MCP，或者写过插件']),
+    Q('g5', 'gear', '一个新模型发布了，你的反应是？', [
+      '不知道它发布了', '刷到新闻看一眼', '当天就去试', '当天接进自己的工作流，跑个对比']),
+    Q('g6', 'gear', '你的 AI 能碰你电脑上的文件吗？', [
+      '不能，只能复制粘贴给它', '偶尔上传个文件让它看', '能读写我指定的文件夹', '能跑命令、改代码、装软件']),
+    // 背包
+    Q('b1', 'bag', '一条特别好用的提示词，你会？', [
+      '用完就没了', '截图，或者收藏到微信', '整理进一个文档里', '做成模板或命令，一键调用']),
+    Q('b2', 'bag', 'AI 知道你是谁吗？', [
+      '每次都要重新介绍自己', '开了它自带的记忆功能', '写了一份「关于我」，每次喂给它', '有规则文件，AI 一开工就自动读']),
+    Q('b3', 'bag', '你的笔记和资料放在哪？', [
+      '散在各个 App 里', '基本都在一个笔记软件里', '有固定的文件夹结构，AI 能读', 'AI 能按意思搜出来（语义检索）']),
+    Q('b4', 'bag', '上个月踩过的坑，这个月还会踩吗？', [
+      '大概率还会', '记得，但没写下来', '写进笔记了', '写进了 AI 的规矩，它会自己绕开']),
+    Q('b5', 'bag', '找一份半年前的资料，要多久？', [
+      '找不到了', '翻个十几分钟', '搜一下，一两分钟', '问一句 AI，它直接给我']),
+    Q('b6', 'bag', '你有自己做的「技能包」吗？（Skill、GPTs、自定义命令）', [
+      '没有', '用过别人做的', '自己做过几个', '有一整套，AI 会自己挑着用']),
+    // 召唤
+    Q('p1', 'pet', '给 AI 派一个活，你通常怎么派？', [
+      '一句一句问', '一次说清楚，让它出一版我再改', '让它自己拆步骤做完，再跟我汇报', '同时派给好几个 AI 分头干']),
+    Q('p2', 'pet', '你离开电脑一小时，你的 AI 在？', [
+      '什么也没干', '等我回来接着聊', '跑着一个长任务', '定时任务、监控、机器人都在自己转']),
+    Q('p3', 'pet', 'AI 第二次犯同一个错，你会？', [
+      '骂它一顿', '再跟它说一遍', '写进提示词或规则', '写成脚本或钩子，直接拦住']),
+    Q('p4', 'pet', '你用过子代理、多个 Agent 一起干活吗？', [
+      '没听说过', '听过，没用过', '偶尔让主 AI 开个子任务', '有分工：便宜的干杂活，强的做判断']),
+    Q('p5', 'pet', '你有每天、每周自动跑的 AI 流程吗？', [
+      '没有', '有想法，还没做', '有一两个', '很多个，有日志，坏了会提醒我']),
+    Q('p6', 'pet', 'AI 一个活干到一半报错了，接下来？', [
+      '从头再来', '我手动修', '把报错丢回去让它自己修', '它自己发现、自己修，修不好才叫我']),
+    // 金币
+    Q('m1', 'gold', 'AI 帮你赚过钱吗？', [
+      '没有', '帮我省了时间，算吗', '接过一两单', '有稳定的收入']),
+    Q('m2', 'gold', '你用 AI 做出来的东西，别人能直接拿去用吗？', [
+      '只有我自己能用', '能分享，但得我手把手教', '打包好了，带说明书', '有人付钱买过']),
+    Q('m3', 'gold', '你发过 AI 相关的内容吗？', [
+      '没有', '发过朋友圈', '在平台上偶尔发', '固定更新，有粉丝']),
+    Q('m4', 'gold', '有人主动来找你问 AI 的事吗？', [
+      '没有', '朋友偶尔问', '经常有人来请教', '有人付钱请教']),
+    Q('m5', 'gold', '你的获客、成交里，有 AI 自动跑的环节吗？', [
+      '还没有生意', '有生意，全靠我手动', '一部分自动（自动回复、自动发货）', '大部分自动，我只看数据']),
+    Q('m6', 'gold', '一周不碰电脑，你和 AI 有关的收入会？', [
+      '本来就没有这块收入', '直接归零', '少一大半', '基本照常']),
+  ];
+
+  // 人设：pattern 依次是 装备/背包/召唤/金币 的 低(L)/中(M)/高(H)
+  const C = (code, name, pattern, tagline, desc, good, bad) => ({ code, name, pattern, tagline, desc, good, bad });
+  const classes = [
+    C('NOOB', '新手村村民', ['L', 'L', 'L', 'L'], 'AI 对你来说，是一个更会聊天的搜索框。',
+      '你知道 AI 很厉害，但还没让它完整替你干过一件活。好消息是：走出新手村的前几步，涨得最快。', '没有坏习惯，学什么都快', '每次都从零开始'),
+    C('WHALE', '氪金大佬', ['H', 'L', 'L', 'L'], '会员开了一排，用得最熟的功能是「取消续费」。',
+      '装备拉满，但背包是空的、召唤兽一只没有、金币也不进。工具不缺，缺的是把它们串起来的打法。', '新工具第一个吃螃蟹', '装备多，没练成连招'),
+    C('HOARD', '仓鼠法师', ['L', 'H', 'L', 'L'], '收藏夹里一万条提示词，每一条都写着「以后再看」。',
+      '你特别会攒：资料、提示词、教程，背包塞得满满的。下一步不是继续攒，而是让 AI 替你把它们拿出来用。', '积累扎实，底子厚', '只进不出，背包吃灰'),
+    C('CRAFT', '手搓战士', ['M', 'M', 'L', 'L'], 'AI 是把好刀，可惜每一刀都得你亲手挥。',
+      '装备和背包都有一点了，AI 也确实在帮你干活，但全靠你一句一句喂。你一离开，它就停。', '上手快，执行力强', '离了你，AI 就停工'),
+    C('GRIND', '肝帝', ['H', 'M', 'M', 'L'], '每天和 AI 聊到凌晨，进度条一格一格往上挪。',
+      '工具用得最勤，背包和召唤也不差，就是还没摸到金币。你是最勤快的那批人，缺一个让付出利滚利的支点。', '勤快、全面', '样样会一点，没有绝活'),
+    C('TAMER', '召唤师', ['M', 'M', 'H', 'L'], '一群 Agent 跟着你，账上一分钱没多。',
+      '你已经会让 AI 自己干活，甚至分工协作。现在缺的不是能力，而是把这支队伍带去打一个会掉金币的副本。', '自动化玩得溜', '有队伍，没副本'),
+    C('AFK', '挂机流', ['M', 'L', 'H', 'M'], '人在睡觉，Agent 在加班。',
+      '定时任务一跑一整晚，顺手还挣点钱。短板在背包：攒下的太少，换一个 AI 它就失忆。', '人不在也有产出', '没沉淀，换个 AI 就失忆'),
+    C('MERCH', '倒爷商人', ['L', 'L', 'L', 'H'], '提示词写得一般，但很会把写提示词的人卖个好价钱。',
+      '你的 AI 技术一般，生意嗅觉一流。补一点自动化，赚同样的钱能少跑一半腿。', '会卖，懂人', '全靠自己跑腿'),
+    C('ARMORY', '神装未出山', ['H', 'H', 'H', 'L'], '满级神装，就是还没下过一次掉钱的副本。',
+      '装备、背包、召唤都到顶了，体系比绝大多数人都强。离王者只差一步：让别人为你的东西付钱。', '体系完整，战力爆表', '还没变现'),
+    C('GUILD', '公会会长', ['M', 'L', 'M', 'H'], '自己不一定最强，但能带一群人一起刷。',
+      '你靠人和内容挣钱，AI 是你的加速器。把带人的方法沉淀成能复用的东西，公会就能自己长大。', '会带人，会传播', '方法都在脑子里'),
+    C('BOSS', '躺赚老板', ['M', 'M', 'H', 'H'], 'AI 在打工，你在收钱。',
+      '召唤和金币都高，已经有一台能自己转的赚钱机器。把背包补齐，换个模型、换个人也不会垮。', '赚钱机器在转', '底层沉淀偏薄'),
+    C('SOLO', '一人军团', ['H', 'H', 'H', 'H'], '一个人，就是一整支公会。',
+      '四维满格。现在你最该操心的是：怎么让别人也能抄你的作业。', '四维满格', '太强了，找不到对手'),
+  ];
+
+  const eggs = [
+    { code: 'GM', name: '疑似 GM 号', tagline: '全部满分？你是不是把题目丢给 AI 替你答了。',
+      desc: '系统检测到你每一题都选了最高的那一项。要么你是开发者本人，要么……下次可以拿体检提示词，让 AI 去你电脑上实测一下。',
+      good: '自信', bad: '有点太自信', test: (s, total, a, quiz) => total === quiz.questions.length * 3 },
+    { code: 'HUMAN', name: '纯手工人类', tagline: '返璞归真：你可能是最后一位不靠 AI 的人类。',
+      desc: '几乎所有题都选了最低项。没关系，这说明你身上的提升空间是整个排行榜里最大的。',
+      good: '纯天然，无添加', bad: '别人开着车，你还在走路', test: (s, total) => total <= 3 },
+  ];
+
+  const gates = [
+    { tier: 2, need: { pet: 7 },  msg: '召唤不够：你一离开，AI 就停工，升不上黄金。' },
+    { tier: 3, need: { gold: 7 }, msg: '金币不够：还没靠 AI 挣到钱，升不上钻石。' },
+    { tier: 4, need: { gear: 12, bag: 12, pet: 12, gold: 12 }, msg: '四维有短板：王者要求每一维都到「高」。' },
+  ];
+
+  root.QUIZ_AITI = {
+    id: 'aiti',
+    theme: 'esports',
+    name: 'AITI',
+    fullName: 'AITI · AI 战力段位',
+    slogan: '从青铜到王者，测测你用 AI 打到了哪个段位',
+    intro: '24 道情景题 · 3 分钟 · 不注册',
+    rankWord: '段位',
+    classWord: '职业',
+    powerWord: '战力',
+    powerMax: 9999,
+    levelCuts: [7, 12],
+    centers: [3, 9, 15],
+    loading: ['正在匹配对手…', '正在计算战力…', '正在定段位…'],
+    other: { id: 'xiuxian', label: '换一套：测测你的 AI 修仙境界' },
+    tiers, steps, dims, questions, classes, eggs, gates,
+    rankLabel(r, total) {
+      const st = r.step;
+      return st.stars ? `${r.tier.name} ${total - st.min + 1}星` : `${r.tier.name} ${st.sub}`;
+    },
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* AI 修仙：灵石=token，功法=Agent，藏经阁=知识库，神通=多模态，道果=变现。改题目、改文案只改这个文件。 */
+(function (root) {
+  'use strict';
+
+  // 十一境可测；大罗、道祖为传说境，只在图鉴里虚位以待
+  const tiers = [
+    { name: '炼气', min: 0,  desc: '会和 AI 聊天。',                                   next: '让 AI 上手，替你干完一件完整的活。' },
+    { name: '筑基', min: 8,  desc: 'AI 上手替你干活了。',                               next: '写一份门规（规则文件），让 AI 每次开工先认得你。' },
+    { name: '结丹', min: 16, desc: 'AI 认得你，常干的活沉淀成了自己的工具。',           next: '给资料建一个固定的藏经阁，分门别类。' },
+    { name: '元婴', min: 24, desc: '知识有了固定的家，而且是满的。',                   next: '一个入口找到所有东西；杂活派给傀儡（子代理）。' },
+    { name: '化神', min: 31, desc: '一个入口找到该看的；主身判断，杂活派出去。',       next: '让 AI 按意思搜资料，技能成库、自己挑着用。' },
+    { name: '炼虚', min: 38, desc: '按意思搜资料；技能成库，AI 自己挑着用。',           next: '把门规落进禁制（脚本、钩子），不用人盯着。' },
+    { name: '合体', min: 44, desc: '知识库和 Agent 合一：不用人盯，AI 带着你的知识自己干。', next: '把成果炼成能卖的丹药，真换回一笔灵石。' },
+    { name: '大乘', min: 50, desc: 'AI 的成果变成了能卖的东西，并且真进过钱。',         next: '文字、图、视频、声音，至少三门神通有产线。' },
+    { name: '真仙', min: 56, desc: '跨模态、多模型配合，想要什么就调什么。',           next: '在一个细分领域站住脚，有外面的人在用你的东西。' },
+    { name: '金仙', min: 62, desc: '体系长期稳定，在一个细分领域站住了脚。',           next: '让赚钱飞轮和整套体系自己转、自己进化。' },
+    { name: '太乙', min: 67, desc: '统领一群 AI 自转：赚钱飞轮在转，体系会自己进化。', next: '再往上是大罗、道祖——传说境，虚位以待。' },
+  ];
+  const legends = [
+    { name: '大罗', desc: '传说境。排行榜上虚位以待。' },
+    { name: '道祖', desc: '传说境。也许永远空着。' },
+  ];
+
+  // 每境分初期/中期/后期/圆满
+  const phases = ['初期', '中期', '后期', '圆满'];
+  const steps = [];
+  tiers.forEach((t, k) => {
+    const end = k + 1 < tiers.length ? tiers[k + 1].min : 73;
+    const span = end - t.min;
+    phases.forEach((p, j) => {
+      const min = t.min + Math.floor(j * span / 4);
+      if (!steps.length || steps[steps.length - 1].min < min || j === 0) steps.push({ min, tier: k, sub: p });
+    });
+  });
+
+  const dims = [
+    { key: 'gongfa',   name: '功法',   icon: '功', hint: 'Agent 与自动化：你不在时 AI 能修炼多少' },
+    { key: 'cangjing', name: '藏经阁', icon: '藏', hint: '知识库：攒下的经书丹方，AI 认不认得你' },
+    { key: 'shentong', name: '神通',   icon: '神', hint: '多模态多模型：图、视频、声音能调动几门' },
+    { key: 'daoguo',   name: '道果',   icon: '果', hint: '变现与名望：修为换没换来灵石' },
+  ];
+
+  const Q = (id, dim, text, options) => ({ id, dim, text, options });
+  const questions = [
+    // 功法
+    Q('f1', 'gongfa', '道友修的是哪门功法？（平时怎么用 AI 干活）', [
+      '吐纳术：问一句，答一句', '基础心法：一次说清楚，让它出成品', '周天运转：它自己拆步骤，做完再禀报', '分神术：同时派几个 AI 分头去办']),
+    Q('f2', 'gongfa', '闭关一个时辰（离开电脑一小时），洞府里？', [
+      '一片寂静', 'AI 在等你出关', '有一个长任务在跑', '大阵自转：定时任务、机器人都在干活']),
+    Q('f3', 'gongfa', '傀儡（子代理）炼得如何？', [
+      '从未听闻', '听过，没炼过', '偶尔放一具出去办事', '傀儡分工：便宜的干杂活，主身只做判断']),
+    Q('f4', 'gongfa', 'AI 第二次走火入魔（犯同样的错），道友如何处置？', [
+      '骂它一顿', '再跟它讲一遍', '写进门规（规则文件）', '布下禁制（脚本、钩子），直接拦住']),
+    Q('f5', 'gongfa', '每月烧多少灵石（token）？', [
+      '只吃免费额度', '偶尔充一点', '固定订阅，月月见底', '按量计费，灵石账单要单独记']),
+    Q('f6', 'gongfa', '你的功法会自己精进吗？（AI 会不会自己改进流程）', [
+      '不会', '我手动调', '定期让 AI 复盘、提建议', 'AI 自己改门规和技能，并留有记录']),
+    // 藏经阁
+    Q('c1', 'cangjing', '一张好用的丹方（提示词），你怎么收？', [
+      '用完即忘', '截图收藏', '抄进一本册子（文档）', '炼成丹药（模板、命令），一键服用']),
+    Q('c2', 'cangjing', 'AI 认得你这位道友吗？', [
+      '每次都要重新报上名号', '开了它自带的记忆', '每次递上一份「道友简介」', '有门规（规则文件），开工自动读']),
+    Q('c3', 'cangjing', '你的藏经阁长什么样？（资料放在哪）', [
+      '经书散落四处', '都在一个笔记软件里', '分门别类，AI 能读', 'AI 能按意思把经书找出来']),
+    Q('c4', 'cangjing', '上次渡劫失败（踩坑）的教训？', [
+      '下次照样踩', '记在脑子里', '写进笔记', '写进门规，AI 自己绕开']),
+    Q('c5', 'cangjing', '找一卷半年前的经书，要多久？', [
+      '找不到了', '翻十几分钟', '搜一下就有', '问一句 AI，它直接递给我']),
+    Q('c6', 'cangjing', '你有自己的符箓匣吗？（Skill、自定义命令）', [
+      '没有', '借别人的用', '自己画过几张', '成套成匣，AI 自己挑着用']),
+    // 神通
+    Q('s1', 'shentong', '道友会几门神通？（文字、图、视频、声音能用 AI 做几样）', [
+      '只会文字', '文字，偶尔生个图', '三样都做出过作品', '四样都有固定产线']),
+    Q('s2', 'shentong', '身上几件法宝？（不同的 AI 模型和工具）', [
+      '一件走天下', '两三件换着用', '各有所长，心里有数', '分工写进门规，换个 AI 也照样执行']),
+    Q('s3', 'shentong', '神通能连招吗？（一个产出直接接下一个）', [
+      '不能', '手动复制过去', '部分能接上', '图直接当视频首帧，成片直接进剪辑']),
+    Q('s4', 'shentong', '新法宝出世（新模型发布），道友？', [
+      '浑然不知', '看看新闻', '当天就去试', '当天炼化进自己的产线']),
+    Q('s5', 'shentong', '你的法宝能碰你的洞府吗？（AI 能操作你的电脑）', [
+      '只能复制粘贴给它', '能上传文件给它看', '能读写指定的文件夹', '能执行命令、操作网页和 App']),
+    Q('s6', 'shentong', '用 AI 做的图、视频、音频，发出去过吗？', [
+      '没有', '发过一两次', '经常发', '有作品被很多人看过、用过']),
+    // 道果
+    Q('d1', 'daoguo', '修为换过灵石吗？（AI 帮你赚过钱）', [
+      '没有', '省了时间，算吗', '接过一两单', '稳定进账']),
+    Q('d2', 'daoguo', '你炼的丹药，别人能直接服用吗？（做的东西别人能用）', [
+      '只有我能用', '得我手把手教', '打包好了，附说明', '有人付钱买过']),
+    Q('d3', 'daoguo', '在修仙界有名号吗？（发 AI 相关内容）', [
+      '无名之辈', '发过朋友圈', '平台上偶尔发', '固定更新，有粉丝']),
+    Q('d4', 'daoguo', '有人上门求道吗？', [
+      '没有', '朋友偶尔问', '常有人来请教', '有人付费拜师']),
+    Q('d5', 'daoguo', '你的坊市（获客成交）自己会转吗？', [
+      '还没开坊市', '全靠亲自吆喝', '一部分自动', '大部分自动，我只看账']),
+    Q('d6', 'daoguo', '闭关一周（不碰电脑），灵石进账？', [
+      '本来就没有进账', '直接断了', '少一大半', '照常']),
+  ];
+
+  // 流派：pattern 依次是 功法/藏经阁/神通/道果 的 低(L)/中(M)/高(H)
+  const C = (code, name, seal, pattern, tagline, desc, good, bad) => ({ code, name, seal, pattern, tagline, desc, good, bad });
+  const classes = [
+    C('SANXIU', '散修', '散', ['L', 'L', 'L', 'L'], '无门无派，全靠每天的免费额度苦修。',
+      '还没拜入任何门派，功法、经藏、神通都在起步。散修出头的不少，关键是先找到一门能天天练的功法。', '心无挂碍，从零起步', '没有功法，全凭悟性'),
+    C('DAN', '丹修', '丹', ['M', 'M', 'L', 'L'], '日炼百炉丹（提示词），十炉里能成一炉。',
+      '你最擅长的是调提示词，一句话磨到满意为止。把炼成的丹方收进藏经阁、再交给阵法自动炼，产量能翻十倍。', '提示词功底好', '全靠手炼，产量低'),
+    C('SHU', '书修', '书', ['L', 'H', 'L', 'L'], '藏经万卷，一卷未修。',
+      '资料、教程、提示词收得比谁都全。下一步是修一门功法，让 AI 替你把经书里的东西用起来。', '底子厚', '只藏不修'),
+    C('QI', '器修', '器', ['L', 'L', 'H', 'L'], '法宝堆满洞府，灵石烧得比修为涨得快。',
+      '新模型、新工具你总是第一批用上，图、视频、声音都玩过。缺的是一门把法宝串起来的功法。', '法宝多，见识广', '灵石烧得快，修为涨得慢'),
+    C('ZHEN', '阵修', '阵', ['H', 'M', 'L', 'L'], '大阵已成：人在打坐，阵在运转。',
+      '自动化是你的强项，脚本、钩子、定时任务布得密密麻麻。再添几门神通、结一枚道果，就是一方大能。', '人不在，阵在转', '神通单一，还没换灵石'),
+    C('YUSHOU', '御兽宗', '御', ['H', 'M', 'M', 'L'], '灵宠十只，各守一方。',
+      '你会同时驱使好几个 AI 分工协作：便宜的跑腿，强的拿主意。队伍已成，缺一处能掉灵石的秘境。', '多 Agent 协作', '有队伍，没秘境'),
+    C('FU', '符修', '符', ['M', 'H', 'M', 'L'], '符箓成匣，临阵随手抽一张就是一门神通。',
+      '你把常干的活都做成了技能和命令，AI 会自己挑着用。把符箓匣分享出去，就是现成的丹药铺。', '技能成库，复用率高', '还没拿去换灵石'),
+    C('JIAN', '剑修', '剑', ['H', 'L', 'L', 'M'], '一剑破万法：一个工具用到极致，还用它换来了灵石。',
+      '你不贪多，一门功法练到化境，直接拿去赚钱。补上藏经阁，这把剑就不会因为换了模型而卷刃。', '专注、能打、能变现', '经藏太薄'),
+    C('ZHANG', '坊市掌柜', '商', ['L', 'L', 'L', 'H'], '修为平平，坊市生意做得风生水起。',
+      'AI 修为一般，生意嗅觉一流。学一门自动化功法，同样的灵石能少跑一半腿。', '会做生意', '全靠亲力亲为'),
+    C('ZONG', '开宗立派', '宗', ['M', 'L', 'M', 'H'], '自己修到哪不重要，满山弟子都叫你宗主。',
+      '你靠传道和带人挣灵石，名号在外。把心法写成典籍、把杂务交给阵法，宗门就能自己壮大。', '有名望，会传道', '宗门全靠你一人撑'),
+    C('JIAO', '天骄', '骄', ['H', 'H', 'H', 'L'], '天赋满格，就差下山历练。',
+      '功法、经藏、神通都到了顶，修为远超同辈。只差一件事：让修为真正换回灵石，道果才算结成。', '三道圆满', '道果未结（还没变现）'),
+    C('DAO', '万法归一', '道', ['H', 'H', 'H', 'H'], '功法、经藏、神通、道果，样样圆满。',
+      '四道圆满，已是一方老祖。现在该想的是：开宗传法，让后来者照着你的路飞升。', '四道圆满', '高处不胜寒'),
+  ];
+
+  const eggs = [
+    { code: 'DUOSHE', name: '夺舍老怪', seal: '夺', tagline: '全部满分？道友莫不是夺舍重生的老怪。',
+      desc: '每一题都选了最高的那一项。天机不可尽信——不妨拿体检提示词，请 AI 去你洞府里实测一番。',
+      good: '道心坚定', bad: '天机存疑', test: (s, total, a, quiz) => total === quiz.questions.length * 3 },
+    { code: 'FANREN', name: '凡人', seal: '凡', tagline: '凡人之躯。不过修仙小说里，主角开局都是凡人。',
+      desc: '几乎所有题都选了最低项。别灰心：从炼气开始，第一步就是让 AI 替你干完一件完整的活。',
+      good: '前路最长', bad: '尚未引气入体', test: (s, total) => total <= 3 },
+  ];
+
+  const gates = [
+    { tier: 7,  need: { daoguo: 7 },   msg: '道果未结：还没靠 AI 换回灵石，突破不了大乘。' },
+    { tier: 8,  need: { shentong: 12 }, msg: '神通不足：多模态产线不够，突破不了真仙。' },
+    { tier: 9,  need: { daoguo: 12 },  msg: '道果尚浅：名望和进账还撑不起金仙。' },
+    { tier: 10, need: { gongfa: 12, cangjing: 12, shentong: 12, daoguo: 12 }, msg: '四道未圆满，突破不了太乙。' },
+  ];
+
+  root.QUIZ_XIUXIAN = {
+    id: 'xiuxian',
+    theme: 'ink',
+    name: 'AI 修仙',
+    fullName: 'AI 修仙 · 测你的境界',
+    slogan: '灵石是 token，功法是 Agent。道友，你修到第几境了？',
+    intro: '24 问 · 3 分钟 · 不注册',
+    rankWord: '境界',
+    classWord: '流派',
+    powerWord: '修为',
+    powerMax: 9999,
+    levelCuts: [7, 12],
+    centers: [3, 9, 15],
+    loading: ['推演天机…', '测灵根…', '凝聚境界…'],
+    other: { id: 'aiti', label: '换一套：测测你的 AITI 战力段位' },
+    tiers, legends, steps, dims, questions, classes, eggs, gates,
+    rankLabel(r) { return `${r.tier.name}·${r.step.sub}`; },
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* 结果卡：Canvas 画 1080×1440 竖图。页面上展示的和保存的分享图是同一张。 */
+(function (root) {
+  'use strict';
+  const W = 1080, H = 1440;
+  const SANS = '"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+  const KAI = '"Kaiti SC","STKaiti","KaiTi","BiauKai","Noto Serif CJK SC",serif';
+
+  function wrap(ctx, text, x, y, maxW, lh, maxLines) {
+    const chars = Array.from(text);
+    let line = '', lines = [];
+    for (const ch of chars) {
+      if (ctx.measureText(line + ch).width > maxW && line) { lines.push(line); line = ch; } else line += ch;
+    }
+    if (line) lines.push(line);
+    if (maxLines && lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + '…'; }
+    lines.forEach((l, i) => ctx.fillText(l, x, y + i * lh));
+    return lines.length * lh;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function hexPath(ctx, cx, cy, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 3 * i - Math.PI / 2;
+      const x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+  }
+
+  // ---------- AITI：电竞暗色 ----------
+  function drawEsports(ctx, quiz, r, opt) {
+    const t = r.rank.tier;
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0a0f1f'); bg.addColorStop(1, '#151b36');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    // 斜线纹理
+    ctx.save(); ctx.globalAlpha = 0.05; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    for (let x = -H; x < W; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + H, H); ctx.stroke(); }
+    ctx.restore();
+    // 段位光晕
+    const glow = ctx.createRadialGradient(W / 2, 400, 40, W / 2, 400, 520);
+    glow.addColorStop(0, t.c1 + '55'); glow.addColorStop(1, 'transparent');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, 900);
+
+    // 顶栏
+    ctx.fillStyle = '#ffffffcc'; ctx.font = `700 34px ${SANS}`; ctx.textAlign = 'left';
+    ctx.fillText('AITI', 64, 92);
+    ctx.fillStyle = '#ffffff77'; ctx.font = `400 26px ${SANS}`;
+    ctx.fillText('AI 战力段位', 160, 92);
+    ctx.textAlign = 'right'; ctx.fillText(opt.date, W - 64, 92);
+
+    // 徽章
+    const cx = W / 2, cy = 380;
+    const g = ctx.createLinearGradient(cx - 200, cy - 200, cx + 200, cy + 200);
+    g.addColorStop(0, t.c1); g.addColorStop(1, t.c2);
+    ctx.save(); ctx.shadowColor = t.c1; ctx.shadowBlur = 60;
+    hexPath(ctx, cx, cy, 200); ctx.fillStyle = g; ctx.fill(); ctx.restore();
+    hexPath(ctx, cx, cy, 200); ctx.lineWidth = 8; ctx.strokeStyle = '#ffffffaa'; ctx.stroke();
+    hexPath(ctx, cx, cy, 168); ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff55'; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillStyle = '#0a0f1f';
+    ctx.font = `900 120px ${SANS}`; ctx.fillText(t.name, cx, cy + 30);
+    const st = r.rank.step;
+    ctx.font = `800 56px ${SANS}`;
+    ctx.fillText(st.stars ? `★ ${r.total - st.min + 1}` : st.sub, cx, cy + 110);
+
+    // 段位名 + 战力
+    ctx.fillStyle = '#fff'; ctx.font = `800 76px ${SANS}`;
+    ctx.fillText(quiz.rankLabel(r.rank, r.total), cx, 690);
+    ctx.fillStyle = t.c1; ctx.font = `700 40px ${SANS}`;
+    ctx.fillText(`「${t.title}」 · ${quiz.powerWord} ${r.power.toLocaleString('en-US')}`, cx, 750);
+
+    // 职业
+    roundRect(ctx, 64, 800, W - 128, 250, 28); ctx.fillStyle = '#ffffff10'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff22'; ctx.stroke();
+    ctx.textAlign = 'left';
+    ctx.font = `800 30px ${SANS}`;
+    const code = r.cls.code; const cw = ctx.measureText(code).width + 36;
+    roundRect(ctx, 104, 836, cw, 48, 10); ctx.fillStyle = t.c1; ctx.fill();
+    ctx.fillStyle = '#0a0f1f'; ctx.fillText(code, 122, 870);
+    ctx.fillStyle = '#fff'; ctx.font = `800 52px ${SANS}`;
+    ctx.fillText(`${quiz.classWord}：${r.cls.name}`, 104 + cw + 24, 878);
+    ctx.fillStyle = '#ffffffdd'; ctx.font = `500 38px ${SANS}`;
+    wrap(ctx, `“${r.cls.tagline}”`, 104, 950, W - 208, 56, 2);
+
+    // 四维条
+    let y = 1110;
+    r.dims.forEach(d => {
+      ctx.fillStyle = '#ffffffcc'; ctx.font = `600 32px ${SANS}`; ctx.textAlign = 'left';
+      ctx.fillText(`${d.icon} ${d.name}`, 64, y + 12);
+      roundRect(ctx, 260, y - 14, 640, 30, 15); ctx.fillStyle = '#ffffff18'; ctx.fill();
+      const bw = Math.max(30, 640 * d.pct);
+      const bg2 = ctx.createLinearGradient(260, 0, 260 + bw, 0); bg2.addColorStop(0, t.c2); bg2.addColorStop(1, t.c1);
+      roundRect(ctx, 260, y - 14, bw, 30, 15); ctx.fillStyle = bg2; ctx.fill();
+      ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.font = `700 30px ${SANS}`;
+      ctx.fillText(`${d.score}/${d.max}`, W - 64, y + 12);
+      y += 62;
+    });
+
+    // 底栏
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff66'; ctx.font = `400 24px ${SANS}`;
+    ctx.fillText(`${opt.url}  ·  趣味测试，不是能力认证`, cx, H - 40);
+  }
+
+  // ---------- 修仙：宣纸水墨 ----------
+  function drawInk(ctx, quiz, r, opt) {
+    ctx.fillStyle = '#f2e8d5'; ctx.fillRect(0, 0, W, H);
+    // 纸纹
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 2600; i++) { ctx.fillStyle = `rgba(120,90,50,${rnd() * 0.06})`; ctx.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 3, 1 + rnd() * 2); }
+    // 远山：只在大字背后，淡淡一层
+    ctx.save(); ctx.fillStyle = '#1d1d1b';
+    [[0.07, 430, 70, 150, 0], [0.05, 470, 50, 95, 1.3]].forEach(([al, base, amp, per, ph]) => {
+      ctx.globalAlpha = al; ctx.beginPath(); ctx.moveTo(60, 600);
+      for (let x = 60; x <= W - 60; x += 12) ctx.lineTo(x, base - Math.abs(Math.sin(x / per + ph)) * amp - Math.sin(x / 37) * 8);
+      ctx.lineTo(W - 60, 600); ctx.closePath();
+      const fade = ctx.createLinearGradient(0, base - amp, 0, 600); fade.addColorStop(0, '#1d1d1b'); fade.addColorStop(1, 'rgba(29,29,27,0)');
+      ctx.fillStyle = fade; ctx.fill();
+    });
+    ctx.restore();
+    // 边框
+    ctx.strokeStyle = '#1d1d1b'; ctx.lineWidth = 4; ctx.strokeRect(40, 40, W - 80, H - 80);
+    ctx.lineWidth = 1.5; ctx.strokeRect(54, 54, W - 108, H - 108);
+
+    ctx.fillStyle = '#1d1d1b'; ctx.textAlign = 'left'; ctx.font = `700 34px ${KAI}`;
+    ctx.fillText('AI 修仙 · 境界鉴定', 96, 124);
+    ctx.textAlign = 'right'; ctx.font = `400 26px ${KAI}`; ctx.fillStyle = '#1d1d1b99';
+    ctx.fillText(opt.date, W - 96, 124);
+
+    // 大字境界
+    const t = r.rank.tier;
+    ctx.textAlign = 'center'; ctx.fillStyle = '#1d1d1b';
+    ctx.font = `900 260px ${KAI}`; ctx.fillText(t.name, W / 2, 420);
+    ctx.font = `700 64px ${KAI}`; ctx.fillText(r.rank.step.sub, W / 2, 520);
+    ctx.font = `400 34px ${KAI}`; ctx.fillStyle = '#1d1d1bbb';
+    ctx.fillText(`第 ${r.rank.step.tier + 1} 境 · ${quiz.powerWord} ${r.power.toLocaleString('en-US')}`, W / 2, 586);
+
+    // 朱砂印章：流派
+    const sx = W - 250, sy = 640;
+    ctx.save(); ctx.translate(sx + 80, sy + 80); ctx.rotate(-0.06);
+    ctx.fillStyle = '#b3261e'; roundRect(ctx, -80, -80, 160, 160, 14); ctx.fill();
+    ctx.strokeStyle = '#f2e8d5'; ctx.lineWidth = 5; roundRect(ctx, -66, -66, 132, 132, 8); ctx.stroke();
+    ctx.fillStyle = '#f2e8d5'; ctx.font = `900 100px ${KAI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(r.cls.seal || r.cls.name[0], 0, 6);
+    ctx.restore(); ctx.textBaseline = 'alphabetic';
+
+    ctx.textAlign = 'left'; ctx.fillStyle = '#1d1d1b';
+    ctx.font = `900 64px ${KAI}`; ctx.fillText(`${quiz.classWord}：${r.cls.name}`, 96, 720);
+    ctx.font = `400 40px ${KAI}`; ctx.fillStyle = '#1d1d1bdd';
+    wrap(ctx, `“${r.cls.tagline}”`, 96, 800, W - 400, 58, 3);
+
+    // 四道修为
+    // 分隔线
+    ctx.strokeStyle = '#1d1d1b33'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(96, 990); ctx.lineTo(W - 96, 990); ctx.stroke();
+    let y = 1060;
+    r.dims.forEach(d => {
+      ctx.fillStyle = '#b3261e'; ctx.font = `900 40px ${KAI}`; ctx.textAlign = 'center';
+      ctx.fillText(d.icon, 120, y + 14);
+      ctx.fillStyle = '#1d1d1b'; ctx.textAlign = 'left'; ctx.font = `700 34px ${KAI}`;
+      ctx.fillText(d.name, 170, y + 12);
+      // 墨条
+      ctx.fillStyle = '#1d1d1b14'; ctx.fillRect(330, y - 10, 560, 22);
+      ctx.fillStyle = '#1d1d1b'; ctx.globalAlpha = 0.85;
+      ctx.beginPath(); const bw = Math.max(24, 560 * d.pct);
+      ctx.moveTo(330, y - 12); ctx.lineTo(330 + bw, y - 6); ctx.lineTo(330 + bw - 8, y + 14); ctx.lineTo(330, y + 12); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.textAlign = 'right'; ctx.font = `700 30px ${KAI}`; ctx.fillText(`${d.score}/${d.max}`, W - 96, y + 12);
+      y += 70;
+    });
+
+    ctx.textAlign = 'center'; ctx.fillStyle = '#1d1d1b88'; ctx.font = `400 24px ${KAI}`;
+    ctx.fillText(`${opt.url}  ·  趣味测试，不作修为凭证`, W / 2, H - 76);
+  }
+
+  function draw(canvas, quiz, r, opt) {
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    (quiz.theme === 'ink' ? drawInk : drawEsports)(ctx, quiz, r, opt);
+    return canvas;
+  }
+
+  root.ResultCard = { draw, W, H };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* 页面逻辑：单页，入口 + 两套测试。地址 #q=aiti / #q=xiuxian 进对应测试，#q=..&r=<结果码> 看结果。 */
+(function () {
+  'use strict';
+  const C = window.QuizCore;
+  const QUIZZES = { aiti: window.QUIZ_AITI, xiuxian: window.QUIZ_XIUXIAN };
+  const SITE = 'aiti.huazaiai.dpdns.org';   // 结果卡底部显示的网址
+  let quiz, KEY, seq, answers, pos = 0;        // seq：[{q, i}] 显示顺序 → 原始下标
+
+  function use(id) {
+    quiz = QUIZZES[id];
+    KEY = 'aiti-progress:' + quiz.id;
+    seq = C.order(quiz);
+    answers = new Array(quiz.questions.length).fill(null);
+    pos = 0;
+    document.body.className = 'theme-' + quiz.theme;
+    document.title = quiz.fullName;
+  }
+  const link = (id, code) => location.href.split('#')[0] + '#q=' + id + (code ? '&r=' + code : '');
+  const setHash = (id, code) => history.replaceState(null, '', '#q=' + id + (code ? '&r=' + code : ''));
+
+  const $ = s => document.querySelector(s);
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- 首页 ----------
+  function renderStart() {
+    $('#s-title').textContent = quiz.fullName;
+    $('#s-slogan').textContent = quiz.slogan;
+    $('#s-intro').textContent = quiz.intro;
+    const dimsBox = $('#s-dims'); dimsBox.innerHTML = '';
+    quiz.dims.forEach(d => dimsBox.appendChild(el('div', 'dim-chip', `<b>${d.icon}</b><span>${esc(d.name)}</span><small>${esc(d.hint)}</small>`)));
+    const saved = load();
+    const resume = $('#btn-resume');
+    if (saved && saved.answers.some(a => a != null) && saved.answers.some(a => a == null)) {
+      resume.hidden = false;
+      resume.textContent = `继续上次（第 ${saved.pos + 1} 题）`;
+      resume.onclick = () => { answers = saved.answers; pos = saved.pos; renderQ(); show('quiz'); };
+    } else resume.hidden = true;
+    $('#btn-start').onclick = () => { answers.fill(null); pos = 0; save(); renderQ(); show('quiz'); };
+    $('#btn-codex').onclick = () => { renderCodex(); show('codex'); };
+    $('#s-other').href = '#q=' + quiz.other.id; $('#s-other').textContent = quiz.other.label;
+  }
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ answers, pos })); } catch (e) {} }
+  function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && v.answers && v.answers.length === answers.length ? v : null; } catch (e) { return null; } }
+
+  // ---------- 答题 ----------
+  function renderQ() {
+    const { q, i } = seq[pos];
+    const dim = quiz.dims.find(d => d.key === q.dim);
+    $('#q-progress').style.width = `${(pos / seq.length) * 100}%`;
+    $('#q-count').textContent = `${pos + 1} / ${seq.length}`;
+    $('#q-dim').innerHTML = `<b>${dim.icon}</b> ${esc(dim.name)}`;
+    $('#q-text').textContent = q.text;
+    const box = $('#q-options'); box.innerHTML = '';
+    C.shuffledOptions(q).forEach((o, k) => {
+      const b = el('button', 'opt' + (answers[i] === o.score ? ' picked' : ''), `<span class="key">${'ABCD'[k]}</span><span>${esc(o.text)}</span>`);
+      b.onclick = () => pick(i, o.score, b);
+      box.appendChild(b);
+    });
+    $('#q-back').disabled = pos === 0;
+    const card = $('#q-card'); card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
+  }
+
+  function pick(i, score, btn) {
+    answers[i] = score;
+    document.querySelectorAll('#q-options .opt').forEach(b => b.classList.remove('picked'));
+    btn.classList.add('picked');
+    setTimeout(() => {
+      if (pos < seq.length - 1) { pos++; save(); renderQ(); }
+      else { save(); finish(); }
+    }, 220);
+  }
+
+  function finish() {
+    show('loading');
+    const box = $('#l-text'); let k = 0;
+    box.textContent = quiz.loading[0];
+    const timer = setInterval(() => { k++; box.textContent = quiz.loading[k % quiz.loading.length]; }, 500);
+    setTimeout(() => {
+      clearInterval(timer);
+      const code = C.encode(answers);
+      try { localStorage.removeItem(KEY); localStorage.setItem('aiti-last:' + quiz.id, code); } catch (e) {}
+      setHash(quiz.id, code);
+      renderResult(answers, false);
+    }, 1500);
+  }
+
+  // ---------- 结果 ----------
+  function today() { const d = new Date(); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; }
+
+  function renderResult(ans, shared) {
+    const r = C.evaluate(quiz, ans);
+    const canvas = window.ResultCard.draw(document.createElement('canvas'), quiz, r, { date: today(), url: SITE });
+    const img = $('#r-card'); img.src = canvas.toDataURL('image/png');
+    img.alt = `${quiz.rankLabel(r.rank, r.total)} · ${r.cls.name}`;
+
+    $('#r-shared').hidden = !shared;
+    $('#r-cls-name').textContent = `${quiz.classWord}：${r.cls.name}${r.cls.code && quiz.theme !== 'ink' ? '（' + r.cls.code + '）' : ''}`;
+    $('#r-cls-match').textContent = r.cls.egg ? '隐藏款' : `匹配度 ${r.cls.match}%`;
+    $('#r-cls-desc').textContent = r.cls.desc;
+    $('#r-good').textContent = r.cls.good;
+    $('#r-bad').textContent = r.cls.bad;
+
+    $('#r-rank-name').textContent = `${quiz.rankWord}：${quiz.rankLabel(r.rank, r.total)}`;
+    $('#r-rank-desc').textContent = r.rank.tier.desc;
+    const nx = $('#r-next');
+    if (r.rank.cap) nx.innerHTML = `<b class="warn">卡关</b>${esc(r.rank.cap.msg)}<br><span class="dim">下一步：</span>${esc(r.rank.tier.next)}`;
+    else if (r.rank.next) nx.innerHTML = `再拿 <b>${r.rank.toNext}</b> 分升到下一${quiz.id === 'xiuxian' ? '阶' : '段'}。<br><span class="dim">下一步：</span>${esc(r.rank.tier.next)}`;
+    else nx.innerHTML = `已到顶。${esc(r.rank.tier.next)}`;
+
+    const dimBox = $('#r-dims'); dimBox.innerHTML = '';
+    const word = { L: '低', M: '中', H: '高' };
+    r.dims.forEach(d => dimBox.appendChild(el('div', 'dim-row',
+      `<span class="n"><b>${d.icon}</b>${esc(d.name)}</span><span class="bar"><i style="width:${Math.max(4, d.pct * 100)}%"></i></span><span class="v">${word[d.level]} · ${d.score}/${d.max}</span>`)));
+
+    $('#btn-save').onclick = () => {
+      const a = document.createElement('a');
+      a.href = img.src; a.download = `${quiz.name}-${quiz.rankLabel(r.rank, r.total)}-${r.cls.name}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+    };
+    $('#btn-share').onclick = async () => {
+      const url = link(quiz.id, C.encode(ans));
+      const text = `我在${quiz.name}测出了「${quiz.rankLabel(r.rank, r.total)} · ${r.cls.name}」：${r.cls.tagline} 你也来测测：`;
+      try {
+        const blob = await (await fetch(img.src)).blob();
+        const file = new File([blob], 'result.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text, url }); return; }
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+      try { await navigator.clipboard.writeText(text + url); toast('已复制，去粘贴给朋友吧'); }
+      catch (e) { prompt('复制下面这段发给朋友：', text + url); }
+    };
+    $('#btn-retry').onclick = () => { setHash(quiz.id); answers.fill(null); pos = 0; save(); renderQ(); show('quiz'); };
+    $('#btn-mine').onclick = () => { setHash(quiz.id); renderStart(); show('start'); };
+    $('#btn-codex2').onclick = () => { renderCodex(r); show('codex'); };
+    $('#r-other').href = '#q=' + quiz.other.id; $('#r-other').textContent = quiz.other.label;
+    show('result');
+  }
+
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+    setTimeout(() => t.classList.remove('on'), 1800);
+  }
+
+  // ---------- 图鉴 ----------
+  function renderCodex(mine) {
+    const rk = $('#c-ranks'); rk.innerHTML = '';
+    $('#c-rank-title').textContent = `全部${quiz.rankWord}`;
+    quiz.tiers.forEach((t, k) => {
+      const me = mine && mine.rank.step.tier === k;
+      rk.appendChild(el('div', 'codex-item' + (me ? ' me' : ''),
+        `<div class="ci-head"><b class="tier-dot" style="--c1:${t.c1 || '#1d1d1b'};--c2:${t.c2 || '#555'}"></b>${esc(t.name)}${t.title ? ' · ' + esc(t.title) : ''}${me ? '<em>你在这</em>' : ''}</div><p>${esc(t.desc)}</p>`));
+    });
+    (quiz.legends || []).forEach(t => rk.appendChild(el('div', 'codex-item legend', `<div class="ci-head">${esc(t.name)} · 传说境</div><p>${esc(t.desc)}</p>`)));
+
+    const cl = $('#c-classes'); cl.innerHTML = '';
+    $('#c-class-title').textContent = `全部${quiz.classWord}`;
+    quiz.classes.concat(quiz.eggs.map(e => Object.assign({ hidden: true }, e))).forEach(c => {
+      const me = mine && mine.cls.code === c.code;
+      cl.appendChild(el('div', 'codex-item' + (me ? ' me' : '') + (c.hidden ? ' egg' : ''),
+        `<div class="ci-head">${c.seal ? `<b class="seal">${esc(c.seal)}</b>` : `<code>${esc(c.code)}</code>`}${esc(c.name)}${c.hidden ? '<small>隐藏款</small>' : ''}${me ? '<em>你在这</em>' : ''}</div><p>${esc(c.tagline)}</p>`));
+    });
+    $('#btn-codex-back').onclick = () => show(mine ? 'result' : 'start');
+  }
+
+  // ---------- 入口 ----------
+  $('#q-back').onclick = () => { if (pos > 0) { pos--; save(); renderQ(); } };
+  $('#q-home').onclick = () => { renderStart(); show('start'); };
+
+  function route() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    const id = h.get('q');
+    if (!QUIZZES[id]) { document.body.className = 'theme-esports'; document.title = 'AI 战力测试 · AITI 段位 / AI 修仙境界'; show('hub'); return; }
+    use(id);
+    renderStart();
+    const code = h.get('r');
+    const ans = code && C.decode(quiz, code);
+    if (ans) {
+      const last = (() => { try { return localStorage.getItem('aiti-last:' + quiz.id); } catch (e) { return null; } })();
+      renderResult(ans, last !== code);
+    } else show('start');
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();
+
+</script>
+</body>
+</html>

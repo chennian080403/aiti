@@ -1,0 +1,122 @@
+<!doctype html>
+<!-- 模板：index.html 和单文件版由 scripts/build-pages.cjs 从这里生成，改页面只改这个文件 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI 战力测试 · AITI 段位 / AI 修仙境界</title>
+<meta name="description" content="两套好玩的 AI 水平测试：AITI 从青铜到王者测你的 AI 战力段位；AI 修仙测你的境界与流派。开源免费，不注册。">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="theme-esports">
+
+<section class="screen" id="hub">
+  <div class="wrap hub">
+    <h1>你用 AI，到底几斤几两？</h1>
+    <p class="slogan">两套测试，选一个你喜欢的比喻。各 24 题，3 分钟，不注册。</p>
+
+    <a class="hub-card esports" href="#q=aiti">
+      <h2>AITI · AI 战力段位</h2>
+      <p>装备、背包、召唤、金币，四维测出你的段位和职业。氪金大佬还是一人军团？</p>
+      <div class="ladder">
+        <span style="background:#e0a36b">青铜</span><span style="background:#e6edf3">白银</span><span style="background:#ffe08a">黄金</span><span style="background:#a5f3fc">钻石</span><span style="background:#fff1a8">王者</span>
+      </div>
+      <span class="go">开始测段位 →</span>
+    </a>
+
+    <a class="hub-card ink" href="#q=xiuxian">
+      <h2>AI 修仙 · 测你的境界</h2>
+      <p>灵石是 token，功法是 Agent，藏经阁是知识库。测出你的境界和流派。</p>
+      <div class="ladder">炼气 · 筑基 · 结丹 · 元婴 · 化神 · 炼虚 · 合体 · 大乘 · 真仙 · 金仙 · 太乙</div>
+      <span class="go">开始测境界 →</span>
+    </a>
+
+    <p class="fine">开源项目 · 趣味测试，不是能力认证 · 答案只存在你自己的浏览器里</p>
+  </div>
+</section>
+
+<section class="screen" id="start">
+  <div class="wrap">
+    <a class="back-home" href="#">← 全部测试</a>
+    <h1 id="s-title"></h1>
+    <p class="slogan" id="s-slogan"></p>
+    <div class="dims" id="s-dims"></div>
+    <button class="btn primary big" id="btn-start">开始测试</button>
+    <button class="btn" id="btn-resume" hidden></button>
+    <p class="intro" id="s-intro"></p>
+    <div class="links"><button class="link" id="btn-codex">看图鉴</button> · <a class="link" id="s-other"></a></div>
+    <p class="fine">趣味测试，不是能力认证。答案只存在你自己的浏览器里，不上传。</p>
+  </div>
+</section>
+
+<section class="screen" id="quiz">
+  <div class="wrap">
+    <div class="q-top">
+      <button class="link" id="q-home">✕</button>
+      <div class="progress"><i id="q-progress"></i></div>
+      <span id="q-count"></span>
+    </div>
+    <div class="q-card" id="q-card">
+      <div class="q-dim" id="q-dim"></div>
+      <h2 id="q-text"></h2>
+      <div class="options" id="q-options"></div>
+    </div>
+    <button class="btn ghost" id="q-back">← 上一题</button>
+  </div>
+</section>
+
+<section class="screen" id="loading">
+  <div class="wrap center">
+    <div class="spinner"></div>
+    <p id="l-text"></p>
+  </div>
+</section>
+
+<section class="screen" id="result">
+  <div class="wrap">
+    <div class="shared-tip" id="r-shared" hidden>这是好友的结果 · <button class="link" id="btn-mine">我也测一下 →</button></div>
+    <img class="card-img" id="r-card" alt="">
+    <div class="row-btns">
+      <button class="btn primary" id="btn-save">保存图片</button>
+      <button class="btn" id="btn-share">分享给朋友</button>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3 id="r-cls-name"></h3><span class="tag" id="r-cls-match"></span></div>
+      <p id="r-cls-desc"></p>
+      <div class="gb"><span class="g">长处</span><span id="r-good"></span></div>
+      <div class="gb"><span class="b">短板</span><span id="r-bad"></span></div>
+    </div>
+    <div class="panel">
+      <h3 id="r-rank-name"></h3>
+      <p id="r-rank-desc"></p>
+      <p class="next" id="r-next"></p>
+    </div>
+    <div class="panel"><h3>四维</h3><div id="r-dims"></div></div>
+    <div class="row-btns">
+      <button class="btn" id="btn-retry">再测一次</button>
+      <button class="btn" id="btn-codex2">看图鉴</button>
+    </div>
+    <div class="links"><a class="link" id="r-other"></a></div>
+    <p class="fine">趣味测试，不是能力认证。想知道真实水平？用「AI 体系体检」提示词让你自己的 AI 去电脑上实测（即将开放）。</p>
+  </div>
+</section>
+
+<section class="screen" id="codex">
+  <div class="wrap">
+    <button class="link" id="btn-codex-back">← 返回</button>
+    <h2 id="c-rank-title"></h2>
+    <div class="codex" id="c-ranks"></div>
+    <h2 id="c-class-title"></h2>
+    <div class="codex" id="c-classes"></div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+<script src="core.js"></script>
+<script src="data/aiti.js"></script>
+<script src="data/xiuxian.js"></script>
+<script src="card.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

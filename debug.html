@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>调试：一次看全部结果卡</title>
+<style>
+  body { font-family: -apple-system, "PingFang SC", sans-serif; background: #222; color: #eee; margin: 0; padding: 20px; }
+  h2 { margin: 30px 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .grid a { color: #ccc; font-size: 12px; text-decoration: none; }
+  .grid img { width: 100%; display: block; border-radius: 8px; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<p>开发用：每个人设、每个段位各造一组答案，画出结果卡。点卡片打开对应结果页。</p>
+<div id="out"></div>
+<script src="core.js"></script>
+<script src="data/aiti.js"></script>
+<script src="data/xiuxian.js"></script>
+<script src="card.js"></script>
+<script>
+  const C = QuizCore, out = document.getElementById('out');
+  function add(quiz, title, list) {
+    const h = document.createElement('h2'); h.textContent = `${quiz.fullName} · ${title}`; out.appendChild(h);
+    const g = document.createElement('div'); g.className = 'grid'; out.appendChild(g);
+    list.forEach(([label, ans]) => {
+      const r = C.evaluate(quiz, ans);
+      const cv = ResultCard.draw(document.createElement('canvas'), quiz, r, { date: '2026.11.20', url: 'aiti.huazaiai.dpdns.org' });
+      const a = document.createElement('a'); a.href = `index.html#q=${quiz.id}&r=${C.encode(ans)}`;
+      a.innerHTML = `<img src="${cv.toDataURL('image/jpeg', .7)}"><span>${label} → ${quiz.rankLabel(r.rank, r.total)} · ${r.cls.name}</span>`;
+      g.appendChild(a);
+    });
+  }
+  [QUIZ_AITI, QUIZ_XIUXIAN].forEach(quiz => {
+    const center = { L: quiz.centers[0], M: quiz.centers[1], H: quiz.centers[2] };
+    const cls = quiz.classes.map(c => { const t = {}; quiz.dims.forEach((d, k) => t[d.key] = center[c.pattern[k]]); return [c.name, C.answersForDims(quiz, t)]; });
+    cls.push(['全满分', quiz.questions.map(() => 3)], ['全最低', quiz.questions.map(() => 0)]);
+    add(quiz, '全部' + quiz.classWord, cls);
+    const ranks = [];
+    for (let v = 0; v <= 18; v += 2) { const t = {}; quiz.dims.forEach(d => t[d.key] = v); ranks.push([`四维各 ${v} 分`, C.answersForDims(quiz, t)]); }
+    add(quiz, '各' + quiz.rankWord, ranks);
+  });
+</script>
+</body>
+</html>

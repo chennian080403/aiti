@@ -73,3 +73,7 @@ python3 -m http.server 4173
 ## 授权
 
 MIT
+
+---
+
+作者：花再 · [AI 一人公司（OPC）实战笔记](https://huazaiai.com/)（实战文章、开源工具与 AI 可读索引 `llms.txt`）

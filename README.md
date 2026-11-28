@@ -10,7 +10,7 @@
 
 各 24 题，3 分钟，不注册，答案只存在你自己的浏览器里。测完出一张能保存、能分享的结果卡。
 
-**在线玩**：<https://aiti.huazaiai.dpdns.org>
+**在线玩**：<https://aiti.huazaiai.com>（备用：<https://chennian080403.github.io/aiti/>）
 
 **离线玩**：下载 `dist/AI战力测试.html` 这一个文件，双击打开就能玩，不用联网、不用安装。
 

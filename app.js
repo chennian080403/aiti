@@ -3,7 +3,7 @@
   'use strict';
   const C = window.QuizCore;
   const QUIZZES = { aiti: window.QUIZ_AITI, xiuxian: window.QUIZ_XIUXIAN };
-  const SITE = 'aiti.huazaiai.dpdns.org';   // 结果卡底部显示的网址
+  const SITE = 'aiti.huazaiai.com';   // 结果卡底部显示的网址
   let quiz, KEY, seq, answers, pos = 0;        // seq：[{q, i}] 显示顺序 → 原始下标
 
   function use(id) {

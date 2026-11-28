@@ -27,7 +27,7 @@
     const g = document.createElement('div'); g.className = 'grid'; out.appendChild(g);
     list.forEach(([label, ans]) => {
       const r = C.evaluate(quiz, ans);
-      const cv = ResultCard.draw(document.createElement('canvas'), quiz, r, { date: '2026.11.20', url: 'aiti.huazaiai.dpdns.org' });
+      const cv = ResultCard.draw(document.createElement('canvas'), quiz, r, { date: '2026.11.28', url: 'aiti.huazaiai.com' });
       const a = document.createElement('a'); a.href = `index.html#q=${quiz.id}&r=${C.encode(ans)}`;
       a.innerHTML = `<img src="${cv.toDataURL('image/jpeg', .7)}"><span>${label} → ${quiz.rankLabel(r.rank, r.total)} · ${r.cls.name}</span>`;
       g.appendChild(a);

@@ -18,13 +18,23 @@
     return s;
   }
 
-  function levelOf(quiz, v) {
-    const [m, h] = quiz.levelCuts;
+  function levelOf(quiz, v, dim) {
+    const [m, h] = (dim && dim.cuts) || quiz.levelCuts;
     return v >= h ? 'H' : v >= m ? 'M' : 'L';
   }
 
-  // 段位/境界：先按总分落位，再过「关卡」——某一维不达标就卡在上一档顶上
-  function rankOf(quiz, s, total) {
+  function gradeOf(dim, v) {
+    if (!dim || !dim.grades || !dim.grades.length) return null;
+    let g = dim.grades[0];
+    for (const item of dim.grades) {
+      if (v >= item.min) g = item;
+    }
+    return g;
+  }
+
+  // 段位/境界：若题库自带 calcRank 则走自定义主段位逻辑；否则按总分落位再过关卡
+  function rankOf(quiz, s, total, answers) {
+    if (typeof quiz.calcRank === 'function') return quiz.calcRank(s, total, answers, quiz);
     const steps = quiz.steps;
     let i = steps.length - 1;
     while (i > 0 && total < steps[i].min) i--;
@@ -41,19 +51,23 @@
     return { index: i, step: steps[i], tier: quiz.tiers[steps[i].tier], cap, next, toNext: next && !cap ? next.min - total : 0 };
   }
 
-  // 人设/流派：彩蛋优先；否则按四维和各人设中心点的曼哈顿距离取最近的
+  // 人设/流派：彩蛋优先；否则按四维归一化后（适配各维不同满分）的曼哈顿距离取最近的
   function classOf(quiz, s, total, answers) {
     for (const e of quiz.eggs || []) {
       if (e.test(s, total, answers, quiz)) return Object.assign({ egg: true, match: 100 }, e);
     }
-    const c = { L: quiz.centers[0], M: quiz.centers[1], H: quiz.centers[2] };
-    // 距离一样时，看「形状」：这个人哪一维最突出，就往那一维高的人设上靠
-    const vals = quiz.dims.map(dm => s[dm.key]);
+    const dimCenters = quiz.dims.map(dm => {
+      if (dm.centers) return { L: dm.centers[0], M: dm.centers[1], H: dm.centers[2] };
+      return { L: quiz.centers[0], M: quiz.centers[1], H: quiz.centers[2] };
+    });
+    const maxes = quiz.dims.map(dm => dimMax(quiz, dm.key) || 1);
+    // 归一化到 0~1，确保各维不同满分时距离公平
+    const vals = quiz.dims.map((dm, k) => s[dm.key] / maxes[k]);
     const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
     let best = null, bd = Infinity, bshape = -Infinity;
     for (const cls of quiz.classes) {
       let d = 0, shape = 0;
-      const pv = cls.pattern.map(p => c[p]);
+      const pv = cls.pattern.map((p, k) => dimCenters[k][p] / maxes[k]);
       const pm = pv.reduce((a, b) => a + b, 0) / pv.length;
       quiz.dims.forEach((dm, k) => {
         d += Math.abs(vals[k] - pv[k]);
@@ -61,8 +75,7 @@
       });
       if (d < bd || (d === bd && shape > bshape)) { bd = d; bshape = shape; best = cls; }
     }
-    const worst = quiz.dims.reduce((a, dm) => a + dimMax(quiz, dm.key), 0);
-    return Object.assign({ egg: false, match: Math.round((1 - bd / worst) * 100) }, best);
+    return Object.assign({ egg: false, match: Math.round((1 - bd / quiz.dims.length) * 100) }, best);
   }
 
   function evaluate(quiz, answers) {
@@ -71,15 +84,25 @@
     const max = totalMax(quiz);
     const dims = quiz.dims.map(d => {
       const m = dimMax(quiz, d.key);
-      return Object.assign({}, d, { score: s[d.key], max: m, pct: s[d.key] / m, level: levelOf(quiz, s[d.key]) });
+      return Object.assign({}, d, {
+        score: s[d.key],
+        max: m,
+        pct: m ? s[d.key] / m : 0,
+        level: levelOf(quiz, s[d.key], d),
+        grade: gradeOf(d, s[d.key]),
+      });
     });
+    const rank = rankOf(quiz, s, total, answers);
+    const power = typeof quiz.calcPower === 'function'
+      ? quiz.calcPower(s, total, rank, quiz)
+      : Math.round(total / max * quiz.powerMax);
     return {
       scores: s,
       total,
       max,
-      power: Math.round(total / max * quiz.powerMax),
+      power,
       dims,
-      rank: rankOf(quiz, s, total),
+      rank,
       cls: classOf(quiz, s, total, answers),
     };
   }

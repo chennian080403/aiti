@@ -26,9 +26,13 @@ function check(quiz) {
   if (new Set(pats).size !== pats.length) fail('有两个人设 pattern 完全一样');
 
   // ② 每个人设用它的中心点答一遍，必须命中自己
-  const center = { L: quiz.centers[0], M: quiz.centers[1], H: quiz.centers[2] };
   quiz.classes.forEach(c => {
-    const t = {}; quiz.dims.forEach((d, k) => { t[d.key] = center[c.pattern[k]]; });
+    const t = {};
+    quiz.dims.forEach((d, k) => {
+      const cArr = d.centers || quiz.centers;
+      const map = { L: cArr[0], M: cArr[1], H: cArr[2] };
+      t[d.key] = map[c.pattern[k]];
+    });
     const r = C.evaluate(quiz, C.answersForDims(quiz, t));
     if (r.cls.code !== c.code) fail(`人设 ${c.code} 用自己的中心点答，结果却是 ${r.cls.code}`);
   });
@@ -52,9 +56,9 @@ function check(quiz) {
     console.log(`  [${label}] ${quiz.classWord}：${fmt(cls)}`);
   });
 
-  // 每一档都要能到达：用「全维同分」从 0 扫到满分
-  for (let v = 0; v <= 18; v++) {
-    const t = {}; quiz.dims.forEach(d => { t[d.key] = v; });
+  // 每一档都要能到达：用「全维同比例」从 0 扫到各维满分
+  for (let p = 0; p <= 100; p++) {
+    const t = {}; quiz.dims.forEach(d => { t[d.key] = Math.round(C.dimMax(quiz, d.key) * p / 100); });
     seenTier.add(C.evaluate(quiz, C.answersForDims(quiz, t)).rank.tier.name);
   }
   quiz.tiers.forEach(t => { if (!seenTier.has(t.name)) fail(`${quiz.rankWord}「${t.name}」永远测不到`); });

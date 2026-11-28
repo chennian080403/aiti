@@ -164,9 +164,9 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
 
     <a class="hub-card esports" href="#q=aiti">
       <h2>AITI · AI 战力段位</h2>
-      <p>装备、背包、召唤、金币，四维测出你的段位和职业。氪金大佬还是一人军团？</p>
+      <p>金币定主段位，装备、背包、宠物各自独立评级。你是低配战神、氪金大冤种，还是传奇印钞帝国？</p>
       <div class="ladder">
-        <span style="background:#e0a36b">青铜</span><span style="background:#e6edf3">白银</span><span style="background:#ffe08a">黄金</span><span style="background:#a5f3fc">钻石</span><span style="background:#fff1a8">王者</span>
+        <span style="background:#e0a36b">青铜</span><span style="background:#e6edf3">白银</span><span style="background:#ffe08a">黄金</span><span style="background:#7dd3fc">钻石</span><span style="background:#f0abfc">星耀</span><span style="background:#fde047">王者</span><span style="background:#fef08a">荣耀</span><span style="background:#fff7ed">传奇</span>
       </div>
       <span class="go">开始测段位 →</span>
     </a>
@@ -280,13 +280,23 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
     return s;
   }
 
-  function levelOf(quiz, v) {
-    const [m, h] = quiz.levelCuts;
+  function levelOf(quiz, v, dim) {
+    const [m, h] = (dim && dim.cuts) || quiz.levelCuts;
     return v >= h ? 'H' : v >= m ? 'M' : 'L';
   }
 
-  // 段位/境界：先按总分落位，再过「关卡」——某一维不达标就卡在上一档顶上
-  function rankOf(quiz, s, total) {
+  function gradeOf(dim, v) {
+    if (!dim || !dim.grades || !dim.grades.length) return null;
+    let g = dim.grades[0];
+    for (const item of dim.grades) {
+      if (v >= item.min) g = item;
+    }
+    return g;
+  }
+
+  // 段位/境界：若题库自带 calcRank 则走自定义主段位逻辑；否则按总分落位再过关卡
+  function rankOf(quiz, s, total, answers) {
+    if (typeof quiz.calcRank === 'function') return quiz.calcRank(s, total, answers, quiz);
     const steps = quiz.steps;
     let i = steps.length - 1;
     while (i > 0 && total < steps[i].min) i--;
@@ -303,19 +313,23 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
     return { index: i, step: steps[i], tier: quiz.tiers[steps[i].tier], cap, next, toNext: next && !cap ? next.min - total : 0 };
   }
 
-  // 人设/流派：彩蛋优先；否则按四维和各人设中心点的曼哈顿距离取最近的
+  // 人设/流派：彩蛋优先；否则按四维归一化后（适配各维不同满分）的曼哈顿距离取最近的
   function classOf(quiz, s, total, answers) {
     for (const e of quiz.eggs || []) {
       if (e.test(s, total, answers, quiz)) return Object.assign({ egg: true, match: 100 }, e);
     }
-    const c = { L: quiz.centers[0], M: quiz.centers[1], H: quiz.centers[2] };
-    // 距离一样时，看「形状」：这个人哪一维最突出，就往那一维高的人设上靠
-    const vals = quiz.dims.map(dm => s[dm.key]);
+    const dimCenters = quiz.dims.map(dm => {
+      if (dm.centers) return { L: dm.centers[0], M: dm.centers[1], H: dm.centers[2] };
+      return { L: quiz.centers[0], M: quiz.centers[1], H: quiz.centers[2] };
+    });
+    const maxes = quiz.dims.map(dm => dimMax(quiz, dm.key) || 1);
+    // 归一化到 0~1，确保各维不同满分时距离公平
+    const vals = quiz.dims.map((dm, k) => s[dm.key] / maxes[k]);
     const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
     let best = null, bd = Infinity, bshape = -Infinity;
     for (const cls of quiz.classes) {
       let d = 0, shape = 0;
-      const pv = cls.pattern.map(p => c[p]);
+      const pv = cls.pattern.map((p, k) => dimCenters[k][p] / maxes[k]);
       const pm = pv.reduce((a, b) => a + b, 0) / pv.length;
       quiz.dims.forEach((dm, k) => {
         d += Math.abs(vals[k] - pv[k]);
@@ -323,8 +337,7 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
       });
       if (d < bd || (d === bd && shape > bshape)) { bd = d; bshape = shape; best = cls; }
     }
-    const worst = quiz.dims.reduce((a, dm) => a + dimMax(quiz, dm.key), 0);
-    return Object.assign({ egg: false, match: Math.round((1 - bd / worst) * 100) }, best);
+    return Object.assign({ egg: false, match: Math.round((1 - bd / quiz.dims.length) * 100) }, best);
   }
 
   function evaluate(quiz, answers) {
@@ -333,15 +346,25 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
     const max = totalMax(quiz);
     const dims = quiz.dims.map(d => {
       const m = dimMax(quiz, d.key);
-      return Object.assign({}, d, { score: s[d.key], max: m, pct: s[d.key] / m, level: levelOf(quiz, s[d.key]) });
+      return Object.assign({}, d, {
+        score: s[d.key],
+        max: m,
+        pct: m ? s[d.key] / m : 0,
+        level: levelOf(quiz, s[d.key], d),
+        grade: gradeOf(d, s[d.key]),
+      });
     });
+    const rank = rankOf(quiz, s, total, answers);
+    const power = typeof quiz.calcPower === 'function'
+      ? quiz.calcPower(s, total, rank, quiz)
+      : Math.round(total / max * quiz.powerMax);
     return {
       scores: s,
       total,
       max,
-      power: Math.round(total / max * quiz.powerMax),
+      power,
       dims,
-      rank: rankOf(quiz, s, total),
+      rank,
       cls: classOf(quiz, s, total, answers),
     };
   }
@@ -395,163 +418,399 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
 
 </script>
 <script>
-/* AITI · AI 战力段位：游戏比喻（装备、背包、召唤、金币）。改题目、改文案只改这个文件。 */
+/* AITI · AI 战力段位（游戏体系）：1 主段位（青铜→传奇王者 100★+，金币主导）+ 3 独立副卡（装备/背包/宠物）。改题目、改文案只改这个文件。 */
 (function (root) {
   'use strict';
 
   const tiers = [
-    { key: 'bronze',  name: '青铜', title: '新手村',     c1: '#e0a36b', c2: '#7a4520',
-      desc: 'AI 对你还是一个聊天框：问一句、答一句，活还得自己干。',
-      next: '让 AI 直接读写你的文件，从「复制粘贴」里毕业。' },
-    { key: 'silver',  name: '白银', title: '背包初成',   c1: '#e6edf3', c2: '#6e7b8b',
-      desc: '会让 AI 替你干活，也开始攒自己的提示词和资料了。',
-      next: '把攒下的东西写成 AI 一开工就自动读的规矩，再让它在你不在时也能干。' },
-    { key: 'gold',    name: '黄金', title: '召唤师之路', c1: '#ffe08a', c2: '#a8770f',
-      desc: 'AI 有了分工，你离开电脑，它还在干。',
-      next: '把你做出来的东西打包，让第一个人为它付钱。' },
-    { key: 'diamond', name: '钻石', title: '赏金猎人',   c1: '#a5f3fc', c2: '#7c3aed',
-      desc: 'AI 已经开始帮你挣金币。',
-      next: '获客、成交、交付里至少一环全自动，人不在钱也进。' },
-    { key: 'king',    name: '王者', title: '一人公会',   c1: '#fff1a8', c2: '#e0402f',
-      desc: '四维满格：AI 替你干活、替你记事、替你赚钱。',
-      next: '把你的打法开源出去，让别人照着你上分。' },
+    { key: 'bronze',    name: '青铜',     short: '青铜', title: '新手村',         c1: '#e0a36b', c2: '#7a4520',
+      desc: 'AI 对你还是个升级版搜索框，问一句答一句，还没省出正经时间，也没挣过钱。',
+      next: '挑一件每天重复干的烦心活，让 AI 替你交出第一份完整成品。' },
+    { key: 'silver',    name: '白银',     short: '白银', title: '提效打怪',       c1: '#e6edf3', c2: '#64748b',
+      desc: 'AI 已经接进日常干活，每周稳省几小时，但产出还没变成真金白银。',
+      next: '把好用的模板和话术存进背包，用 AI 接第一笔小单，或替业务省掉半个人的活。' },
+    { key: 'gold',      name: '黄金',     short: '黄金', title: '沉淀破零',       c1: '#ffe08a', c2: '#a8770f',
+      desc: '要么已经靠 AI 赚到第一笔钱（≥¥100），要么帮岗位/业务实打实省出了人力。',
+      next: '把零散接单升级成能反复交付的标准化产品或业务线，冲月净收益 3 千–1 万。' },
+    { key: 'diamond',   name: '钻石',     short: '钻石', title: '副业破局',       c1: '#7dd3fc', c2: '#4f46e5',
+      desc: '已经跑出稳定产出：月净赚或等价替业务省/增收 ¥3千–1万，成果能打包交付。',
+      next: '把个人手搓升级成多模态宠物产线，冲月净收益过万（或抵 1–2 个全职人工）。' },
+    { key: 'star',      name: '星耀',     short: '星耀', title: '副业过万',       c1: '#f0abfc', c2: '#9333ea',
+      desc: '副业或业务线已成型：AI 驱动月净收益 ≥¥1万（或累计 ≥¥10万 / 抵全职人工）。',
+      next: '把获客、成交、交付至少 2 环做成自动 loop，做到人离开电脑 7 天不断档。' },
+    { key: 'king',      name: '最强王者', short: '王者', title: '主业闭环',       c1: '#fde047', c2: '#dc2626',
+      desc: '年净收益 ≥¥50万，核心业务至少 2 环自动运转，离开电脑 7 天照常进账。',
+      next: '把全套打法沉淀成可复制的军火库，冲 50★ 荣耀王者（A7 一人公司）。' },
+    { key: 'glory',     name: '荣耀王者', short: '荣耀', title: '一人公司 · A7',  c1: '#fef08a', c2: '#b91c1c',
+      desc: '年净收益 ¥100万–500万（或服务 ≥1000 付费客户），休假 30 天系统照常获客进账。',
+      next: '放大商业杠杆或开源生态，冲 100★ 传奇王者（A8 千万级实绩）。' },
+    { key: 'legend',    name: '传奇王者', short: '传奇', title: '顶级实绩 · A8',  c1: '#fff7ed', c2: '#d97706',
+      desc: 'AI 核心业务年流水/净资产 ≥¥1000万（A8）且极少人力，或生态工具被 ≥10 万人高频用。',
+      next: '你已经是行业天花板，把这套印钞体系写进教科书吧。' },
   ];
 
-  // 15 个小段 + 王者（王者按星数往上加）
+  // 主段位阶梯（按金币分 0~27 落位，青铜~星耀分 III/II/I，王者之后按星数）
   const steps = [
-    { min: 0,  tier: 0, sub: 'III' }, { min: 8,  tier: 0, sub: 'II' }, { min: 12, tier: 0, sub: 'I' },
-    { min: 16, tier: 1, sub: 'III' }, { min: 21, tier: 1, sub: 'II' }, { min: 25, tier: 1, sub: 'I' },
-    { min: 29, tier: 2, sub: 'III' }, { min: 34, tier: 2, sub: 'II' }, { min: 38, tier: 2, sub: 'I' },
-    { min: 42, tier: 3, sub: 'III' }, { min: 48, tier: 3, sub: 'II' }, { min: 53, tier: 3, sub: 'I' },
-    { min: 59, tier: 4, sub: '', stars: true },
+    { min: 0,  tier: 0, sub: 'III' }, { min: 1,  tier: 0, sub: 'II' }, { min: 2,  tier: 0, sub: 'I' },
+    { min: 4,  tier: 1, sub: 'III' }, { min: 5,  tier: 1, sub: 'II' }, { min: 6,  tier: 1, sub: 'I' },
+    { min: 8,  tier: 2, sub: 'III' }, { min: 9,  tier: 2, sub: 'II' }, { min: 10, tier: 2, sub: 'I' },
+    { min: 12, tier: 3, sub: 'III' }, { min: 13, tier: 3, sub: 'II' }, { min: 14, tier: 3, sub: 'I' },
+    { min: 16, tier: 4, sub: 'III' }, { min: 17, tier: 4, sub: 'II' }, { min: 18, tier: 4, sub: 'I' },
+    { min: 20, tier: 5, sub: '', stars: true, starBase: 1,   starMax: 49  },
+    { min: 23, tier: 6, sub: '', stars: true, starBase: 50,  starMax: 99  },
+    { min: 26, tier: 7, sub: '', stars: true, starBase: 100, starMax: 120 },
   ];
 
+  // 四维：装备/背包/宠物各自独立评 6 档品阶；金币决定主段位天花板
   const dims = [
-    { key: 'gear', name: '装备', icon: '⚔️', hint: '手里的 AI 工具，和氪了多少' },
-    { key: 'bag',  name: '背包', icon: '🎒', hint: '攒下的提示词、资料、记忆' },
-    { key: 'pet',  name: '召唤', icon: '🐉', hint: '你不在时 AI 能自己干多少' },
-    { key: 'gold', name: '金币', icon: '🪙', hint: 'AI 有没有帮你挣到钱' },
+    {
+      key: 'gear', name: '装备', icon: '⚔️',
+      hint: '硬件底座：电脑内存、显卡与算力池（独立评级，不卡段位）',
+      cuts: [5, 9], centers: [2, 6, 10],
+      grades: [
+        { min: 0,  name: '白板', tag: '手机 / 核显本' },
+        { min: 2,  name: '蓝装', tag: '32G / 4060 级' },
+        { min: 5,  name: '紫装', tag: '64G / 4090 级' },
+        { min: 7,  name: '金装', tag: '128G / 5090 级' },
+        { min: 9,  name: '红装', tag: '256G / Pro 6000' },
+        { min: 11, name: '神话', tag: '512G / 多卡集群' },
+      ],
+    },
+    {
+      key: 'bag', name: '背包', icon: '🎒',
+      hint: '资产家底：模板、行业资料/话术库、AI 自动读到三级杠杆军火库',
+      cuts: [6, 11], centers: [2, 8, 13],
+      grades: [
+        { min: 0,  name: '空包',     tag: '每次从零开聊' },
+        { min: 3,  name: '零散补给', tag: '截图与收藏夹' },
+        { min: 6,  name: '标准行囊', tag: '文档与固定模板' },
+        { min: 9,  name: '行业仓库', tag: '资料/话术/SOP' },
+        { min: 11, name: '藏宝库',   tag: 'AI 自动读+原子' },
+        { min: 14, name: '军火库',   tag: '三级杠杆可售体系' },
+      ],
+    },
+    {
+      key: 'pet', name: '宠物', icon: '🐾',
+      hint: 'AI 兵团：不拘官订/中转，看全模态兵种丰富度与能干多少活',
+      cuts: [7, 13], centers: [3, 9, 15],
+      grades: [
+        { min: 0,  name: '野生萌宠',   tag: '免费陪聊' },
+        { min: 3,  name: '打工小宠',   tag: '单模态交成品' },
+        { min: 6,  name: '多兵种小队', tag: '文/图/视频配合' },
+        { min: 10, name: '全模态精英', tag: '全模态连招产线' },
+        { min: 13, name: '挂机军团',   tag: '24h 跑 loop 分工' },
+        { min: 16, name: '神兽帝国',   tag: '无人闭环手机遥控' },
+      ],
+    },
+    {
+      key: 'gold', name: '金币', icon: '🪙',
+      hint: '真金白银：赚钱、业务增收或等价省人工（决定主段位天花板）',
+      cuts: [9, 18], centers: [4, 13, 22],
+      grades: [
+        { min: 0,  name: '零产出',     tag: '还没省时也没挣钱' },
+        { min: 4,  name: '提效省时',   tag: '每周稳省 3 小时+' },
+        { min: 8,  name: '破零见钱',   tag: '赚到第一笔/省半个人' },
+        { min: 12, name: '稳定副业',   tag: '月净 ¥3千–1万' },
+        { min: 16, name: '月入过万',   tag: '≥¥1万/月或抵全职' },
+        { min: 20, name: '主业闭环',   tag: '年净 ≥¥50万' },
+        { min: 23, name: 'A7 一人公司', tag: '年净 ¥100万–500万' },
+        { min: 26, name: 'A8 顶级实绩', tag: '年流水 ≥¥1000万' },
+      ],
+    },
   ];
 
   const Q = (id, dim, text, options) => ({ id, dim, text, options });
   const questions = [
-    // 装备
-    Q('g1', 'gear', '你现在主力用的 AI 是？', [
-      '手机或搜索框里自带的那个', '网页版几个轮着用，哪个免费用哪个', '开着一个付费会员，天天用', '在终端里跑能直接改文件的 AI（Claude Code、Codex 这类）']),
-    Q('g2', 'gear', '每个月在 AI 上氪多少金？', [
-      '一分没花，免费额度够用', '偶尔充个月卡', '固定一两个订阅', '订阅加按量付费，账单要单独记']),
-    Q('g3', 'gear', '同一个活，你会换不同的 AI 来干吗？', [
-      '就认准一个', '这个答不好，换那个试试', '写东西用 A、写代码用 B，心里有数', '有一张分工表，写进了配置文件']),
-    Q('g4', 'gear', '你给 AI 装过插件、扩展或 MCP 吗？', [
-      'MCP 是什么？', '浏览器里装过一两个 AI 插件', '编辑器里装了 AI 助手', '自己配过 MCP，或者写过插件']),
-    Q('g5', 'gear', '一个新模型发布了，你的反应是？', [
-      '不知道它发布了', '刷到新闻看一眼', '当天就去试', '当天接进自己的工作流，跑个对比']),
-    Q('g6', 'gear', '你的 AI 能碰你电脑上的文件吗？', [
-      '不能，只能复制粘贴给它', '偶尔上传个文件让它看', '能读写我指定的文件夹', '能跑命令、改代码、装软件']),
-    // 背包
-    Q('b1', 'bag', '一条特别好用的提示词，你会？', [
-      '用完就没了', '截图，或者收藏到微信', '整理进一个文档里', '做成模板或命令，一键调用']),
-    Q('b2', 'bag', 'AI 知道你是谁吗？', [
-      '每次都要重新介绍自己', '开了它自带的记忆功能', '写了一份「关于我」，每次喂给它', '有规则文件，AI 一开工就自动读']),
-    Q('b3', 'bag', '你的笔记和资料放在哪？', [
-      '散在各个 App 里', '基本都在一个笔记软件里', '有固定的文件夹结构，AI 能读', 'AI 能按意思搜出来（语义检索）']),
-    Q('b4', 'bag', '上个月踩过的坑，这个月还会踩吗？', [
-      '大概率还会', '记得，但没写下来', '写进笔记了', '写进了 AI 的规矩，它会自己绕开']),
-    Q('b5', 'bag', '找一份半年前的资料，要多久？', [
-      '找不到了', '翻个十几分钟', '搜一下，一两分钟', '问一句 AI，它直接给我']),
-    Q('b6', 'bag', '你有自己做的「技能包」吗？（Skill、GPTs、自定义命令）', [
-      '没有', '用过别人做的', '自己做过几个', '有一整套，AI 会自己挑着用']),
-    // 召唤
-    Q('p1', 'pet', '给 AI 派一个活，你通常怎么派？', [
-      '一句一句问', '一次说清楚，让它出一版我再改', '让它自己拆步骤做完，再跟我汇报', '同时派给好几个 AI 分头干']),
-    Q('p2', 'pet', '你离开电脑一小时，你的 AI 在？', [
-      '什么也没干', '等我回来接着聊', '跑着一个长任务', '定时任务、监控、机器人都在自己转']),
-    Q('p3', 'pet', 'AI 第二次犯同一个错，你会？', [
-      '骂它一顿', '再跟它说一遍', '写进提示词或规则', '写成脚本或钩子，直接拦住']),
-    Q('p4', 'pet', '你用过子代理、多个 Agent 一起干活吗？', [
-      '没听说过', '听过，没用过', '偶尔让主 AI 开个子任务', '有分工：便宜的干杂活，强的做判断']),
-    Q('p5', 'pet', '你有每天、每周自动跑的 AI 流程吗？', [
-      '没有', '有想法，还没做', '有一两个', '很多个，有日志，坏了会提醒我']),
-    Q('p6', 'pet', 'AI 一个活干到一半报错了，接下来？', [
-      '从头再来', '我手动修', '把报错丢回去让它自己修', '它自己发现、自己修，修不好才叫我']),
-    // 金币
-    Q('m1', 'gold', 'AI 帮你赚过钱吗？', [
-      '没有', '帮我省了时间，算吗', '接过一两单', '有稳定的收入']),
-    Q('m2', 'gold', '你用 AI 做出来的东西，别人能直接拿去用吗？', [
-      '只有我自己能用', '能分享，但得我手把手教', '打包好了，带说明书', '有人付钱买过']),
-    Q('m3', 'gold', '你发过 AI 相关的内容吗？', [
-      '没有', '发过朋友圈', '在平台上偶尔发', '固定更新，有粉丝']),
-    Q('m4', 'gold', '有人主动来找你问 AI 的事吗？', [
-      '没有', '朋友偶尔问', '经常有人来请教', '有人付钱请教']),
-    Q('m5', 'gold', '你的获客、成交里，有 AI 自动跑的环节吗？', [
-      '还没有生意', '有生意，全靠我手动', '一部分自动（自动回复、自动发货）', '大部分自动，我只看数据']),
-    Q('m6', 'gold', '一周不碰电脑，你和 AI 有关的收入会？', [
-      '本来就没有这块收入', '直接归零', '少一大半', '基本照常']),
+    // ⚔️ 装备（4 题，满分 12：纯看硬件底座，独立评级）
+    Q('e1', 'gear', '你主力干活的电脑是什么配置？', [
+      '手机为主，或普通轻薄本（16G 内存以内）',
+      '主流性能本 / 台式机（24G–32G 内存）',
+      '进阶工作站（48G–64G 内存，如 Mac Studio / 高配台式）',
+      '高端怪兽机（96G–512G 统一内存，或专业级多路工作站）']),
+    Q('e2', 'gear', '你手头的独立显卡 / 本地算力是什么级别？', [
+      '没有独显，或者老核显',
+      '入门/主流独显（8G–12G 显存，如 4060 / 4070）',
+      '旗舰消费级独显（16G–32G 显存，如 4080 / 4090 / 5090）',
+      '专业卡或多卡怪兽（双 4090/5090、Pro 6000 96G 或多卡集群）']),
+    Q('e3', 'gear', '除了主力电脑，你有 24 小时常驻的机器或云算力吗？', [
+      '没有，关了电脑就全部停机',
+      '有台旧电脑或便宜小服务器偶尔挂着',
+      '配有常驻 Mac mini / NAS / 独立小主机天天开机跑',
+      '本地多机 + 云 GPU / 服务器算力池，随时调度不卡顿']),
+    Q('e4', 'gear', '为了跑 AI 和业务，你在硬件设备上实打实投了多少？', [
+      '没专门花过钱，凑合用旧手机/旧电脑',
+      '一万以内，配了台顺手的办公/性能本',
+      '一万到五万，专门升级了内存、显卡或工作站',
+      '五万以上甚至十万级，硬件就是我的印钞机底座']),
+
+    // 🎒 背包（5 题，满分 15：空包 → 军火库 / 三级杠杆）
+    Q('b1', 'bag', '遇到一条特别好用的提示词或玩法，你通常怎么处理？', [
+      '用完就忘，下次重新抓瞎',
+      '随手截图，或者丢进微信收藏夹吃灰',
+      '整理进固定文档/表格，做成能套用的模板',
+      '做成一键调用的命令、技能包或标准工作流']),
+    Q('b2', 'bag', '你的行业资料、客户案例、销售/业务话术攒得怎么样？', [
+      '全在脑子里，或者散落在各个聊天记录里',
+      '存了一些零散文档，用的时候得翻半天',
+      '建好了行业资料库、话术库和业务 SOP，条理清楚',
+      '结构化资料库直接接给 AI，新场景随时调取复用']),
+    Q('b3', 'bag', '每次打开 AI 干正事，它认得你的业务和规矩吗？', [
+      '完全不认得，每次都要从头介绍背景和要求',
+      '开了自带记忆，但经常忘事或答偏',
+      '写了一份「业务说明书/规矩」，开工时手动发给它',
+      '有固定规则文件和知识库，AI 一开工就自动读取并照办']),
+    Q('b4', 'bag', '踩过的坑和跑通的经验，怎么防止下个月重蹈覆辙？', [
+      '靠脑子记，下个月大概率继续踩',
+      '记在笔记里，但忙起来根本想不起来看',
+      '拆成了通用模板或检查清单，干活前照着核对',
+      '沉淀成通用原子/规则/脚本，AI 自己避坑、越用越顺手']),
+    Q('b5', 'bag', '你背包里攒下的这套东西，别人拿过去能直接用吗？（三级杠杆）', [
+      '只有我自己看得懂，换个人根本用不了',
+      '能分享给同事/朋友，但得我手把手教半天',
+      '已经打包成清晰模板和说明书，团队或同行拿去就能跑',
+      '自用和售卖是同一套军火库，既能自己反复赚钱，也能直接卖给别人']),
+
+    // 🐾 宠物（6 题，满分 18：不拘官订/中转，看全模态丰富度与出活能力）
+    Q('p1', 'pet', '你的 AI 弹药（订阅、中转 API、权益或云 GPU）够不够烧？', [
+      '只用免费版（豆包/Kimi/搜索框自带），限额了就停',
+      '开着 1 个主力付费会员，基本够平时用',
+      '同时养着多个主力（如 Claude Max / Gemini / GPT 或稳定中转），随时切换',
+      '弹药完全自由：顶配订阅（如 Max 20x/Ultra）+ 中转 + 云 GPU，按产出随便烧']),
+    Q('p2', 'pet', '你手里的 AI 宠物兵种齐不齐？（文字/生图/视频/音频/代码）', [
+      '只会聊文字、查资料、润色一下文案',
+      '文字 + 偶尔生个图，基本是单兵作战',
+      '配齐 2–3 类兵种（如 Claude/GPT 写 + Nano Banana/Image 出图 + Seedance 做视频）',
+      '全模态兵团拉满：文、图、视频、配音、代码/自动化全都养着顺手打手']),
+    Q('p3', 'pet', '这些不同兵种的宠物，能打「连招」吗？', [
+      '不能，每件事都是单独聊一句算一句',
+      '能配合，但得我手动把上一步的结果复制粘贴给下一个',
+      '部分打通：比如文案出完直接批量生图、或自动剪辑出初稿',
+      '全模态产线打通：文案→出图→生视频→配音剪辑一条龙批量出成品']),
+    Q('p4', 'pet', '给 AI 宠物派一个完整任务，它能自己干到什么程度？', [
+      '问一句答一句，像个陪聊的电子宠物',
+      '一次说清要求，它能出一版草稿，还得我大改',
+      '直接操作文件/软件，自己拆步骤干完再交成品给我验收',
+      '同时派出多只宠物分头干活，我只管定方向、看结果']),
+    Q('p5', 'pet', '你离开电脑睡觉或出门一小时，你的宠物军团在干嘛？', [
+      '啥也没干，我停它就停',
+      '在屏幕前干等着我回来继续打字',
+      '正在后台跑着批量出图、渲染或长任务',
+      '24 小时自动 loop / 定时任务在转，监控、抓数据、出内容全在自己跑']),
+    Q('p6', 'pet', '你的宠物分工和调度到了哪一步？', [
+      '就一只宠物硬扛所有活',
+      '这个答不好就换另一个试试，全靠手动切',
+      '有明确分工：便宜宠物干杂活批量跑，强力宠物做判断和把关',
+      '业务核心环节已托管给宠物军团，出门一台手机就能遥控调度']),
+
+    // 🪙 金币与实战（9 题，满分 27：决定主段位青铜→传奇王者 100★+）
+    Q('m1', 'gold', '说实在的，AI 现在每周能帮你实打实省下多少干活时间？', [
+      '几乎没省，有时候光折腾提问比自己干还慢',
+      '每周稳省 3 小时以上，已经能替我交出完整成品（写稿/做表/出图）',
+      '每天省出 2–3 小时，一个人干完以前两三个人的活',
+      '把绝大部分重复执行全甩给了 AI，我每天只花时间做决策和验收']),
+    Q('m2', 'gold', 'AI 帮你赚到过真金白银吗？（含副业、接单、卖产品、业务增收或等价省下的人力工资）', [
+      '一分没赚到，也没省下实打实的人力成本',
+      '对外破零了：接过小单/赚到第一笔钱（≥¥100），或替业务省下半个人力',
+      '已经稳定见钱：副业接单/卖产品，或老板业务里明确多出了业绩',
+      'AI 已经成为我的核心赚钱引擎，稳定贡献大头收入或利润']),
+    Q('m3', 'gold', '按最近 3 个月算，AI 驱动的月均净收益（或等价替业务省下的人工）在哪个档？', [
+      '基本为 0，或者几百块零花钱',
+      '月均 ¥3,000 – ¥10,000（抵半个到 1 个普通岗位）',
+      '月均 ¥10,000 – ¥40,000（副业过万 / 稳定抵 1–3 个全职员工）',
+      '月均 ¥40,000 以上（年化 50 万起，妥妥的主业级赚钱机器）']),
+    Q('m4', 'gold', '拉长到一年看，你靠 AI 驱动的年净收益 / 业务规模到了什么量级？', [
+      '还没到按年算的规模，先跑通月入几千再说',
+      '累计赚到或省下 ¥10万 – ¥50万',
+      '年净收益 ¥50万 – ¥500万（主业闭环 / A7 级一人公司）',
+      '年流水/净资产 ≥¥1,000万（A8 级）且极少人力，或生态工具被 ≥10 万人高频用']),
+    Q('m5', 'gold', '你用 AI 做出来的东西，是怎么交付给客户或市场的？', [
+      '只有我自己自娱自乐，没给外面的人用过',
+      '接单或帮人做，但基本靠我纯手工、一对一伺候',
+      '有标准交付流程或打包产品，客户/业务方拿去就能用，不用我天天盯着',
+      '高度标准化或全自动交付，服务过数百上千名付费客户/外部用户']),
+    Q('m6', 'gold', '在获客、成交、交付这三个赚钱环节里，有几环是 AI 自动跑的？', [
+      '还没跑出正经生意，三环全是 0',
+      '有生意，但获客、成交、交付基本全靠我自己手动肝',
+      '至少 1 环已自动化（如批量内容获客、自动回复、自动发卡/发货）',
+      '至少 2 环甚至全链路自动跑，我主要看数据调优']),
+    Q('m7', 'gold', '如果你把电脑一合、出去旅游 7 天到 30 天，AI 这块收入会怎样？', [
+      '本来就没这块收入，或者人一走直接归零',
+      '收入少一大半，不盯着客户和产线就断档',
+      '离开 7 天照常出单进账，只需要手机偶尔回两句',
+      '休假 30 天系统照常获客、交付、进账，真正实现睡后收入']),
+    Q('m8', 'gold', '算一笔实在账：你花在 AI 硬件和订阅上的钱，回本了吗？', [
+      '纯纯为爱发电 / 氪金吃灰，一分没回本',
+      '靠省下的时间勉强值回票价，但还没直接赚回现金',
+      '早已回本，投入产出比在 3–10 倍以上',
+      '投入只是九牛一毛，回报是几十倍甚至上百倍的商业杠杆']),
+    Q('m9', 'gold', '外面的人怎么看你和 AI 的关系？', [
+      '没人知道我在用 AI，自己私下摸索',
+      '同事/朋友偶尔来问我怎么用，觉得我比他们会玩',
+      '已经有人主动付费找我买产品、做外包、或请教怎么落地业务',
+      '在细分领域站住了脚，靠作品、开源或真实业绩形成了稳定口碑和流量']),
   ];
 
-  // 人设：pattern 依次是 装备/背包/召唤/金币 的 低(L)/中(M)/高(H)
+  // 18 种多元、硬核、带反差感的真实职业定位（pattern 依次为 [装备, 背包, 宠物, 金币] 的 L/M/H，18 个互不重复）
   const C = (code, name, pattern, tagline, desc, good, bad) => ({ code, name, pattern, tagline, desc, good, bad });
   const classes = [
-    C('NOOB', '新手村村民', ['L', 'L', 'L', 'L'], 'AI 对你来说，是一个更会聊天的搜索框。',
-      '你知道 AI 很厉害，但还没让它完整替你干过一件活。好消息是：走出新手村的前几步，涨得最快。', '没有坏习惯，学什么都快', '每次都从零开始'),
-    C('WHALE', '氪金大佬', ['H', 'L', 'L', 'L'], '会员开了一排，用得最熟的功能是「取消续费」。',
-      '装备拉满，但背包是空的、召唤兽一只没有、金币也不进。工具不缺，缺的是把它们串起来的打法。', '新工具第一个吃螃蟹', '装备多，没练成连招'),
-    C('HOARD', '仓鼠法师', ['L', 'H', 'L', 'L'], '收藏夹里一万条提示词，每一条都写着「以后再看」。',
-      '你特别会攒：资料、提示词、教程，背包塞得满满的。下一步不是继续攒，而是让 AI 替你把它们拿出来用。', '积累扎实，底子厚', '只进不出，背包吃灰'),
-    C('CRAFT', '手搓战士', ['M', 'M', 'L', 'L'], 'AI 是把好刀，可惜每一刀都得你亲手挥。',
-      '装备和背包都有一点了，AI 也确实在帮你干活，但全靠你一句一句喂。你一离开，它就停。', '上手快，执行力强', '离了你，AI 就停工'),
-    C('GRIND', '肝帝', ['H', 'M', 'M', 'L'], '每天和 AI 聊到凌晨，进度条一格一格往上挪。',
-      '工具用得最勤，背包和召唤也不差，就是还没摸到金币。你是最勤快的那批人，缺一个让付出利滚利的支点。', '勤快、全面', '样样会一点，没有绝活'),
-    C('TAMER', '召唤师', ['M', 'M', 'H', 'L'], '一群 Agent 跟着你，账上一分钱没多。',
-      '你已经会让 AI 自己干活，甚至分工协作。现在缺的不是能力，而是把这支队伍带去打一个会掉金币的副本。', '自动化玩得溜', '有队伍，没副本'),
-    C('AFK', '挂机流', ['M', 'L', 'H', 'M'], '人在睡觉，Agent 在加班。',
-      '定时任务一跑一整晚，顺手还挣点钱。短板在背包：攒下的太少，换一个 AI 它就失忆。', '人不在也有产出', '没沉淀，换个 AI 就失忆'),
-    C('MERCH', '倒爷商人', ['L', 'L', 'L', 'H'], '提示词写得一般，但很会把写提示词的人卖个好价钱。',
-      '你的 AI 技术一般，生意嗅觉一流。补一点自动化，赚同样的钱能少跑一半腿。', '会卖，懂人', '全靠自己跑腿'),
-    C('ARMORY', '神装未出山', ['H', 'H', 'H', 'L'], '满级神装，就是还没下过一次掉钱的副本。',
-      '装备、背包、召唤都到顶了，体系比绝大多数人都强。离王者只差一步：让别人为你的东西付钱。', '体系完整，战力爆表', '还没变现'),
-    C('GUILD', '公会会长', ['M', 'L', 'M', 'H'], '自己不一定最强，但能带一群人一起刷。',
-      '你靠人和内容挣钱，AI 是你的加速器。把带人的方法沉淀成能复用的东西，公会就能自己长大。', '会带人，会传播', '方法都在脑子里'),
-    C('BOSS', '躺赚老板', ['M', 'M', 'H', 'H'], 'AI 在打工，你在收钱。',
-      '召唤和金币都高，已经有一台能自己转的赚钱机器。把背包补齐，换个模型、换个人也不会垮。', '赚钱机器在转', '底层沉淀偏薄'),
-    C('SOLO', '一人军团', ['H', 'H', 'H', 'H'], '一个人，就是一整支公会。',
-      '四维满格。现在你最该操心的是：怎么让别人也能抄你的作业。', '四维满格', '太强了，找不到对手'),
+    C('NEWBIE',  '新手村观光客',   ['L', 'L', 'L', 'L'],
+      '把 AI 当升级版百度，问完就关，没省时间也没挣过钱。',
+      '你知道 AI 很火，但还停留在“聊两句尝鲜”阶段。好消息是：只要挑一件日常最烦的活交给 AI 交成品，你就能瞬间甩开一半人。',
+      '零包袱，跟着正确路子起步最快', '还没把 AI 当真干活的工具'),
+    C('WHALE',   '神装观光客',     ['H', 'L', 'L', 'L'],
+      '显卡内存拉满、工作站配齐，结果只用来刷网页和聊两句天。',
+      '硬件已经一步到位，但背包空空、宠物也没养起来、更没见着金币。你缺的不是算力，而是立刻找一个能变现的真实场景把机器跑起来。',
+      '硬件底座拉满，随时能起飞', '买最贵的装备，干最轻的活'),
+    C('SPENDER', '氪金大冤种',     ['H', 'L', 'H', 'L'],
+      '硬件顶配 + 订阅开满一整排，账单月月拉满，变现颗粒无收。',
+      'Claude Max、Gemini、各种生图视频工具和顶配机器全齐了，玩得很爽、花得很痛，但一分钱没赚回来。再不接业务变现，就是给厂商打工。',
+      '工具和算力全网第一梯队', '只进不出，纯纯为爱发电'),
+    C('HOARD',   '仓鼠囤货党',     ['L', 'H', 'L', 'L'],
+      '收藏夹塞满一万份提示词和教程，每一份都写着「以后再看」。',
+      '你极爱学习、极会攒资料，背包塞得满满当当，但既没养起干活的宠物，也没拿去换过一分钱。别再囤了，挑一套模板今天就把活干出来。',
+      '积累扎实，学习热情高', '只囤不用，全在文件夹吃灰'),
+    C('THEORY',  '纸上军师',       ['L', 'H', 'H', 'L'],
+      '知识库和 AI 兵团搭得头头是道，就是从没下过一次真赚钱的场。',
+      '你的背包和宠物其实已经很能打，方法论也懂一堆，唯独卡在“不敢卖、不接单、不落地业务”。技术够用了，现在该去赚第一笔真钱。',
+      '体系和宠物兵团都已成型', '光练兵不打仗，金币挂零'),
+    C('ARMORY',  '满装宅神',       ['H', 'H', 'H', 'L'],
+      '硬件、军火库、全模态宠物全拉满，技术吊打九成人，唯独差临门一脚变现。',
+      '除了金币，你已经是顶级玩家：算力强、家底厚、宠物军团能自动跑。你和王者之间不差任何技术，只差把成果打包标价卖出去。',
+      '三卡拉满，硬实力极强', '满级神装，却从不下掉钱的副本'),
+    C('WORKER',  '提效打工人',     ['L', 'M', 'M', 'L'],
+      '不搞副业不折腾硬件，但靠模板和 AI 宠物每天早下班两小时。',
+      '你是非常务实的效率派：用普通电脑 + 顺手模板 + 几只趁手宠物，把本职工作压到原来的三分之一时间。下一步就是把省出来的产能换成钱。',
+      '务实高效，投入产出比高', '只省了时间，还没变成现金流'),
+    C('GRIND',   '手搓苦力王',     ['M', 'M', 'L', 'M'],
+      '已经靠 AI 赚到钱或帮业务提了效，但宠物不会自动干，全靠自己熬夜肝。',
+      '你已经证明了 AI 能帮你挣钱，这比光玩工具的强太多。痛点在于自动化不够——你一离开电脑产线就停，得把重复活交给挂机宠物。',
+      '真赚到钱了，执行力极强', '离了你本人，收入立马停工'),
+    C('HUNTER',  '副业赏金猎人',   ['M', 'L', 'M', 'M'],
+      '懒得整理文档和知识库，但靠几只顺手 AI 宠物，已经开始稳定接单变现。',
+      '你属于极度务实的实战派：不搞花里胡哨的体系，拿着顺手工具和宠物直接冲进业务里换钱。把跑通的玩法写进背包，收入上限能直接翻倍。',
+      '见钱快、不纠结理论', '没沉淀背包，接新单总得重新摸索'),
+    C('MANUAL',  '重装手艺人',     ['H', 'H', 'L', 'M'],
+      '硬件强、家底厚，靠手搓出精品已经挣到钱，但产能被你自己的时间锁死。',
+      '你有好机器、有深厚行业资料库，交付质量极高，客户也愿意买单。唯一的瓶颈是还没把多宠物自动化跑起来，规模放大不了。',
+      '交付硬核，家底和装备双强', '太依赖亲力亲为，没跑出自动 loop'),
+    C('SQUAD',   '产线指挥官',     ['M', 'H', 'H', 'M'],
+      '资料库成型、全模态宠物跑顺，已经拿到稳定产出，正冲主业大闭环。',
+      '你的背包、宠物和业务收入正在同步爬坡，属于最稳健的实战派。把获客或交付再打通一环自动化，很快就能摸到王者门槛。',
+      '四维均衡向上，产线已跑顺', '商业杠杆还没彻底放开'),
+    C('RAWGOLD', '裸装打金王',     ['L', 'L', 'L', 'H'],
+      '破电脑、空背包、就一个普通 AI，硬靠商业嗅觉把大钱先赚到手了。',
+      '你完美诠释了“赚钱靠的是脑子和生意，不是显卡”。别人还在研究插件，你已经拿着最简单的 AI 赚到真金白银。稍微补点背包和宠物，业绩直接翻倍。',
+      '商业嗅觉顶级，直奔结果', '全靠个人硬扛，换个场景难复制'),
+    C('HUSTLER', '野路子老板',     ['L', 'L', 'H', 'H'],
+      '不搭什么知识库，直接拉起 AI 宠物队往业务里砸，先搞到真金白银再说。',
+      '你极度结果导向：硬件不讲究、文档懒得写，但极会驱动一群 AI 宠物帮你跑流量、做交付、搞进账。唯一风险是没沉淀背包，人走或换工具容易乱。',
+      '实战猛、赚钱快、会养宠物', '底层资产薄，系统抗风险弱'),
+    C('LOWSPEC', '低配战神',       ['L', 'H', 'H', 'H'],
+      '拿着普通轻薄本（低配装备），却用藏宝库和宠物军团打出顶级收益，纯靠脑子赢。',
+      '全网最让人服气的反差大佬：硬件毫不起眼，但背包沉淀极深、宠物军团 24 小时替你干活、金币哗哗进账。你是真正的“小水管搓大炮”。',
+      '极致投入产出比，系统与赚钱双强', '硬件偶成瓶颈，升级装备还能再提速'),
+    C('BROKER',  'AI 包工头',      ['M', 'M', 'L', 'H'],
+      '自己不一定最懂技术，但极会拿 AI 成果接业务、做交付、带人把钱赚了。',
+      '你懂客户、懂卖货、懂定价，把 AI 当成降本增效的杠杆，已经拿到了高额金币回报。下一步把你的交付流程交给宠物自动跑，就能彻底解放双手。',
+      '极会变现和做生意', '自动化偏弱，还需要自己盯盘'),
+    C('AFKBOSS', '挂机甩手掌柜',   ['M', 'L', 'H', 'H'],
+      '宠物军团 24 小时替你跑业务进账，短板在背包没沉淀，换套工具容易伤筋动骨。',
+      '你已经尝到了“人睡觉、AI 赚钱”的甜头，自动化和金币都拉得很满。建议抓紧把经验沉淀进标准背包，别让赚钱机器绑死在单一工具上。',
+      '真正跑通挂机进账', '知识库和 SOP 偏薄'),
+    C('TYCOON',  '重火印钞机',     ['H', 'M', 'H', 'H'],
+      '顶级硬件 + 满编宠物 + 稳定大额进账，火力全开，补齐军火库就能直接复制扩张。',
+      '你的算力、宠物兵团和真实进账全在一线水准，业务已经跑成重火力印钞机。把隐性经验打包成可复制、可售卖的军火库，就能直接冲向更高杠杆。',
+      '算力、兵团、变现三强', '资产标准化还差最后一步'),
+    C('ONECO',   '一人公司主理人', ['M', 'H', 'H', 'H'],
+      '背包可复用、宠物跑闭环、进账稳如狗，一个人活成一支十人团队。',
+      '不需要炫耀多夸张的机房，你用扎实的军火库 + 全模态挂机军团，已经把一人公司跑成了高利润现金牛。离传奇只差规模和生态的指数放大。',
+      '结构最健康，一人抵一队', '可以开始考虑更高阶的生态杠杆'),
+    C('EMPEROR', '传奇印钞帝国',   ['H', 'H', 'H', 'H'],
+      '硬件、军火库、神兽帝国、真金白银四卡封顶——人在休假，系统在印钱。',
+      '四维全部拉满：顶配算力底座、三级杠杆军火库、全模态无人宠物帝国、叠加实打实的大额现金流。你是 AI 时代真正的规则制定者。',
+      '四卡全满，无短板', '太强了，群里没人敢跟你比'),
   ];
 
   const eggs = [
-    { code: 'GM', name: '疑似 GM 号', tagline: '全部满分？你是不是把题目丢给 AI 替你答了。',
-      desc: '系统检测到你每一题都选了最高的那一项。要么你是开发者本人，要么……下次可以拿体检提示词，让 AI 去你电脑上实测一下。',
-      good: '自信', bad: '有点太自信', test: (s, total, a, quiz) => total === quiz.questions.length * 3 },
-    { code: 'HUMAN', name: '纯手工人类', tagline: '返璞归真：你可能是最后一位不靠 AI 的人类。',
-      desc: '几乎所有题都选了最低项。没关系，这说明你身上的提升空间是整个排行榜里最大的。',
-      good: '纯天然，无添加', bad: '别人开着车，你还在走路', test: (s, total) => total <= 3 },
+    {
+      code: 'GM', name: '疑似开挂 GM',
+      tagline: '24 题全选最高项？双 Pro 6000 + A8 身家，建议直接上电脑实测验真。',
+      desc: '系统检测到你每一道题都点满了天花板。如果这是真的，请收下膝盖；如果是顺手点着玩的……记得拿实测体检提示词让 AI 查查本机。',
+      good: '自信拉满', bad: '太像开挂，需要验真',
+      test: (s, total, a, quiz) => total === quiz.questions.length * 3,
+    },
+    {
+      code: 'PURE', name: '纯手工人类',
+      tagline: '全网最后的纯天然碳基打工人：一分 AI 没沾，全靠双手硬干。',
+      desc: '几乎所有题都选了最低项。没关系，这说明你身上藏着全排行榜最大的红利空间——随便上手一个顺手宠物，效率就能翻倍。',
+      good: '纯天然，无添加', bad: '别人开跑车，你还在走路',
+      test: (s, total) => total <= 3,
+    },
   ];
 
-  const gates = [
-    { tier: 2, need: { pet: 7 },  msg: '召唤不够：你一离开，AI 就停工，升不上黄金。' },
-    { tier: 3, need: { gold: 7 }, msg: '金币不够：还没靠 AI 挣到钱，升不上钻石。' },
-    { tier: 4, need: { gear: 12, bag: 12, pet: 12, gold: 12 }, msg: '四维有短板：王者要求每一维都到「高」。' },
-  ];
+  // 主段位计算：金币主导（硬件装备绝不拖累段位），王者之后按王者荣耀星数规则 1~49★ / 50~99★ / 100★+
+  function calcRank(s, total, answers, quiz) {
+    const g = s.gold;
+    let i = steps.length - 1;
+    while (i > 0 && g < steps[i].min) i--;
+    const st = steps[i];
+    const tier = tiers[st.tier];
+
+    // 计算王者星数（仅 tier >= 5）
+    let stars = 0;
+    if (st.stars) {
+      const synergy = (s.bag / 15 + s.pet / 18) / 2; // 0~1，背包与宠物协同加星，硬件不拖后腿
+      if (st.tier === 5) {
+        stars = Math.min(49, 1 + (g - 20) * 16 + Math.round(synergy * 16));
+      } else if (st.tier === 6) {
+        stars = Math.min(99, 50 + (g - 23) * 16 + Math.round(synergy * 17));
+      } else {
+        stars = 100 + (g - 26) * 10 + Math.round(synergy * 10);
+      }
+    }
+
+    // 扎心反差提示：高配副卡但金币不够，直指卡点
+    let cap = null;
+    const highSupport = s.gear >= 9 || s.bag >= 11 || s.pet >= 13;
+    if (highSupport && g < 12) {
+      cap = { msg: '你的装备/背包/宠物已经拉到高配，但金币还没跑出稳定变现，主段位被锁在当前档位。' };
+    } else if ((s.bag >= 11 || s.pet >= 13) && g >= 12 && g < 16) {
+      cap = { msg: '月净收益还没过万（或等价省下 1 个全职人工），被金币门槛卡在钻石，上不了星耀。' };
+    } else if ((s.bag >= 11 && s.pet >= 13) && g >= 16 && g < 20) {
+      cap = { msg: '还没跑通年入 50 万级主业闭环（离电脑 7 天不断档），被金币门槛卡在星耀，上不了王者。' };
+    }
+
+    const next = steps[i + 1] || null;
+    const toNext = next ? next.min - g : 0;
+    return { index: i, step: st, tier, stars, cap, next, toNext, unit: '金币分' };
+  }
+
+  // 战力指数：金币权重 55%，宠物 20%，背包 15%，装备 10%（硬件不卡段位，小幅加战力）
+  function calcPower(s) {
+    const score = (s.gold / 27) * 0.55 + (s.pet / 18) * 0.20 + (s.bag / 15) * 0.15 + (s.gear / 12) * 0.10;
+    return Math.round(score * 9999);
+  }
 
   root.QUIZ_AITI = {
     id: 'aiti',
     theme: 'esports',
     name: 'AITI',
     fullName: 'AITI · AI 战力段位',
-    slogan: '从青铜到王者，测测你用 AI 打到了哪个段位',
-    intro: '24 道情景题 · 3 分钟 · 不注册',
+    slogan: '从青铜到传奇王者，1 个主段位 + 3 张独立副卡，测测你靠 AI 到底赚了多少',
+    intro: '24 道真实情景题 · 3 分钟 · 不注册 · 金币定段位，装备/背包/宠物独立评级',
     rankWord: '段位',
-    classWord: '职业',
+    classWord: '定位',
     powerWord: '战力',
     powerMax: 9999,
     levelCuts: [7, 12],
     centers: [3, 9, 15],
-    loading: ['正在匹配对手…', '正在计算战力…', '正在定段位…'],
+    loading: ['正在盘点硬件装备…', '正在清点背包与宠物兵团…', '正在核算金币与王者星数…'],
     other: { id: 'xiuxian', label: '换一套：测测你的 AI 修仙境界' },
-    tiers, steps, dims, questions, classes, eggs, gates,
-    rankLabel(r, total) {
-      const st = r.step;
-      return st.stars ? `${r.tier.name} ${total - st.min + 1}星` : `${r.tier.name} ${st.sub}`;
+    tiers, steps, dims, questions, classes, eggs, gates: [],
+    calcRank, calcPower,
+    rankLabel(r) {
+      if (r.step.stars) return `${r.tier.name} ${r.stars}★`;
+      return `${r.tier.name} ${r.step.sub}`;
     },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -789,10 +1048,11 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
     hexPath(ctx, cx, cy, 200); ctx.lineWidth = 8; ctx.strokeStyle = '#ffffffaa'; ctx.stroke();
     hexPath(ctx, cx, cy, 168); ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff55'; ctx.stroke();
     ctx.textAlign = 'center'; ctx.fillStyle = '#0a0f1f';
-    ctx.font = `900 120px ${SANS}`; ctx.fillText(t.name, cx, cy + 30);
+    ctx.font = `900 120px ${SANS}`; ctx.fillText(t.short || t.name, cx, cy + 30);
     const st = r.rank.step;
     ctx.font = `800 56px ${SANS}`;
-    ctx.fillText(st.stars ? `★ ${r.total - st.min + 1}` : st.sub, cx, cy + 110);
+    const starNum = r.rank.stars != null && st.stars ? r.rank.stars : (r.total - st.min + 1);
+    ctx.fillText(st.stars ? `★ ${starNum}` : st.sub, cx, cy + 110);
 
     // 段位名 + 战力
     ctx.fillStyle = '#fff'; ctx.font = `800 76px ${SANS}`;
@@ -813,17 +1073,19 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
     ctx.fillStyle = '#ffffffdd'; ctx.font = `500 38px ${SANS}`;
     wrap(ctx, `“${r.cls.tagline}”`, 104, 950, W - 208, 56, 2);
 
-    // 四维条
+    // 四维条（有独立品阶时右侧亮出品阶名 + 分数，反差一目了然）
     let y = 1110;
     r.dims.forEach(d => {
       ctx.fillStyle = '#ffffffcc'; ctx.font = `600 32px ${SANS}`; ctx.textAlign = 'left';
       ctx.fillText(`${d.icon} ${d.name}`, 64, y + 12);
-      roundRect(ctx, 260, y - 14, 640, 30, 15); ctx.fillStyle = '#ffffff18'; ctx.fill();
-      const bw = Math.max(30, 640 * d.pct);
-      const bg2 = ctx.createLinearGradient(260, 0, 260 + bw, 0); bg2.addColorStop(0, t.c2); bg2.addColorStop(1, t.c1);
-      roundRect(ctx, 260, y - 14, bw, 30, 15); ctx.fillStyle = bg2; ctx.fill();
-      ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.font = `700 30px ${SANS}`;
-      ctx.fillText(`${d.score}/${d.max}`, W - 64, y + 12);
+      const barW = d.grade ? 520 : 640;
+      roundRect(ctx, 250, y - 14, barW, 30, 15); ctx.fillStyle = '#ffffff18'; ctx.fill();
+      const bw = Math.max(30, barW * d.pct);
+      const bg2 = ctx.createLinearGradient(250, 0, 250 + bw, 0); bg2.addColorStop(0, t.c2); bg2.addColorStop(1, t.c1);
+      roundRect(ctx, 250, y - 14, bw, 30, 15); ctx.fillStyle = bg2; ctx.fill();
+      ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.font = `700 28px ${SANS}`;
+      const rightTxt = d.grade ? `${d.grade.name} ${d.score}/${d.max}` : `${d.score}/${d.max}`;
+      ctx.fillText(rightTxt, W - 64, y + 12);
       y += 62;
     });
 
@@ -1026,14 +1288,18 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
     $('#r-rank-name').textContent = `${quiz.rankWord}：${quiz.rankLabel(r.rank, r.total)}`;
     $('#r-rank-desc').textContent = r.rank.tier.desc;
     const nx = $('#r-next');
-    if (r.rank.cap) nx.innerHTML = `<b class="warn">卡关</b>${esc(r.rank.cap.msg)}<br><span class="dim">下一步：</span>${esc(r.rank.tier.next)}`;
-    else if (r.rank.next) nx.innerHTML = `再拿 <b>${r.rank.toNext}</b> 分升到下一${quiz.id === 'xiuxian' ? '阶' : '段'}。<br><span class="dim">下一步：</span>${esc(r.rank.tier.next)}`;
+    const unit = r.rank.unit || '分';
+    if (r.rank.cap) nx.innerHTML = `<b class="warn">反差提醒</b>${esc(r.rank.cap.msg)}<br><span class="dim">下一步：</span>${esc(r.rank.tier.next)}`;
+    else if (r.rank.next) nx.innerHTML = `再拿 <b>${r.rank.toNext}</b> ${esc(unit)}升到下一${quiz.id === 'xiuxian' ? '阶' : '段'}。<br><span class="dim">下一步：</span>${esc(r.rank.tier.next)}`;
     else nx.innerHTML = `已到顶。${esc(r.rank.tier.next)}`;
 
     const dimBox = $('#r-dims'); dimBox.innerHTML = '';
     const word = { L: '低', M: '中', H: '高' };
-    r.dims.forEach(d => dimBox.appendChild(el('div', 'dim-row',
-      `<span class="n"><b>${d.icon}</b>${esc(d.name)}</span><span class="bar"><i style="width:${Math.max(4, d.pct * 100)}%"></i></span><span class="v">${word[d.level]} · ${d.score}/${d.max}</span>`)));
+    r.dims.forEach(d => {
+      const valText = d.grade ? `${esc(d.grade.name)} · ${d.score}/${d.max}` : `${word[d.level]} · ${d.score}/${d.max}`;
+      dimBox.appendChild(el('div', 'dim-row',
+        `<span class="n"><b>${d.icon}</b>${esc(d.name)}</span><span class="bar"><i style="width:${Math.max(4, d.pct * 100)}%"></i></span><span class="v">${valText}</span>`));
+    });
 
     $('#btn-save').onclick = () => {
       const a = document.createElement('a');

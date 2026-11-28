@@ -110,14 +110,18 @@
     $('#r-rank-name').textContent = `${quiz.rankWord}：${quiz.rankLabel(r.rank, r.total)}`;
     $('#r-rank-desc').textContent = r.rank.tier.desc;
     const nx = $('#r-next');
-    if (r.rank.cap) nx.innerHTML = `<b class="warn">卡关</b>${esc(r.rank.cap.msg)}<br><span class="dim">下一步：</span>${esc(r.rank.tier.next)}`;
-    else if (r.rank.next) nx.innerHTML = `再拿 <b>${r.rank.toNext}</b> 分升到下一${quiz.id === 'xiuxian' ? '阶' : '段'}。<br><span class="dim">下一步：</span>${esc(r.rank.tier.next)}`;
+    const unit = r.rank.unit || '分';
+    if (r.rank.cap) nx.innerHTML = `<b class="warn">反差提醒</b>${esc(r.rank.cap.msg)}<br><span class="dim">下一步：</span>${esc(r.rank.tier.next)}`;
+    else if (r.rank.next) nx.innerHTML = `再拿 <b>${r.rank.toNext}</b> ${esc(unit)}升到下一${quiz.id === 'xiuxian' ? '阶' : '段'}。<br><span class="dim">下一步：</span>${esc(r.rank.tier.next)}`;
     else nx.innerHTML = `已到顶。${esc(r.rank.tier.next)}`;
 
     const dimBox = $('#r-dims'); dimBox.innerHTML = '';
     const word = { L: '低', M: '中', H: '高' };
-    r.dims.forEach(d => dimBox.appendChild(el('div', 'dim-row',
-      `<span class="n"><b>${d.icon}</b>${esc(d.name)}</span><span class="bar"><i style="width:${Math.max(4, d.pct * 100)}%"></i></span><span class="v">${word[d.level]} · ${d.score}/${d.max}</span>`)));
+    r.dims.forEach(d => {
+      const valText = d.grade ? `${esc(d.grade.name)} · ${d.score}/${d.max}` : `${word[d.level]} · ${d.score}/${d.max}`;
+      dimBox.appendChild(el('div', 'dim-row',
+        `<span class="n"><b>${d.icon}</b>${esc(d.name)}</span><span class="bar"><i style="width:${Math.max(4, d.pct * 100)}%"></i></span><span class="v">${valText}</span>`));
+    });
 
     $('#btn-save').onclick = () => {
       const a = document.createElement('a');

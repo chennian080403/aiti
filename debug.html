@@ -34,12 +34,21 @@
     });
   }
   [QUIZ_AITI, QUIZ_XIUXIAN].forEach(quiz => {
-    const center = { L: quiz.centers[0], M: quiz.centers[1], H: quiz.centers[2] };
-    const cls = quiz.classes.map(c => { const t = {}; quiz.dims.forEach((d, k) => t[d.key] = center[c.pattern[k]]); return [c.name, C.answersForDims(quiz, t)]; });
+    const cls = quiz.classes.map(c => {
+      const t = {};
+      quiz.dims.forEach((d, k) => {
+        const arr = d.centers || quiz.centers;
+        t[d.key] = { L: arr[0], M: arr[1], H: arr[2] }[c.pattern[k]];
+      });
+      return [c.name, C.answersForDims(quiz, t)];
+    });
     cls.push(['全满分', quiz.questions.map(() => 3)], ['全最低', quiz.questions.map(() => 0)]);
     add(quiz, '全部' + quiz.classWord, cls);
     const ranks = [];
-    for (let v = 0; v <= 18; v += 2) { const t = {}; quiz.dims.forEach(d => t[d.key] = v); ranks.push([`四维各 ${v} 分`, C.answersForDims(quiz, t)]); }
+    for (let p = 0; p <= 100; p += 10) {
+      const t = {}; quiz.dims.forEach(d => t[d.key] = Math.round(C.dimMax(quiz, d.key) * p / 100));
+      ranks.push([`全维 ${p}%`, C.answersForDims(quiz, t)]);
+    }
     add(quiz, '各' + quiz.rankWord, ranks);
   });
 </script>

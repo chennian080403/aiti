@@ -64,10 +64,11 @@
     hexPath(ctx, cx, cy, 200); ctx.lineWidth = 8; ctx.strokeStyle = '#ffffffaa'; ctx.stroke();
     hexPath(ctx, cx, cy, 168); ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff55'; ctx.stroke();
     ctx.textAlign = 'center'; ctx.fillStyle = '#0a0f1f';
-    ctx.font = `900 120px ${SANS}`; ctx.fillText(t.name, cx, cy + 30);
+    ctx.font = `900 120px ${SANS}`; ctx.fillText(t.short || t.name, cx, cy + 30);
     const st = r.rank.step;
     ctx.font = `800 56px ${SANS}`;
-    ctx.fillText(st.stars ? `★ ${r.total - st.min + 1}` : st.sub, cx, cy + 110);
+    const starNum = r.rank.stars != null && st.stars ? r.rank.stars : (r.total - st.min + 1);
+    ctx.fillText(st.stars ? `★ ${starNum}` : st.sub, cx, cy + 110);
 
     // 段位名 + 战力
     ctx.fillStyle = '#fff'; ctx.font = `800 76px ${SANS}`;
@@ -88,17 +89,19 @@
     ctx.fillStyle = '#ffffffdd'; ctx.font = `500 38px ${SANS}`;
     wrap(ctx, `“${r.cls.tagline}”`, 104, 950, W - 208, 56, 2);
 
-    // 四维条
+    // 四维条（有独立品阶时右侧亮出品阶名 + 分数，反差一目了然）
     let y = 1110;
     r.dims.forEach(d => {
       ctx.fillStyle = '#ffffffcc'; ctx.font = `600 32px ${SANS}`; ctx.textAlign = 'left';
       ctx.fillText(`${d.icon} ${d.name}`, 64, y + 12);
-      roundRect(ctx, 260, y - 14, 640, 30, 15); ctx.fillStyle = '#ffffff18'; ctx.fill();
-      const bw = Math.max(30, 640 * d.pct);
-      const bg2 = ctx.createLinearGradient(260, 0, 260 + bw, 0); bg2.addColorStop(0, t.c2); bg2.addColorStop(1, t.c1);
-      roundRect(ctx, 260, y - 14, bw, 30, 15); ctx.fillStyle = bg2; ctx.fill();
-      ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.font = `700 30px ${SANS}`;
-      ctx.fillText(`${d.score}/${d.max}`, W - 64, y + 12);
+      const barW = d.grade ? 520 : 640;
+      roundRect(ctx, 250, y - 14, barW, 30, 15); ctx.fillStyle = '#ffffff18'; ctx.fill();
+      const bw = Math.max(30, barW * d.pct);
+      const bg2 = ctx.createLinearGradient(250, 0, 250 + bw, 0); bg2.addColorStop(0, t.c2); bg2.addColorStop(1, t.c1);
+      roundRect(ctx, 250, y - 14, bw, 30, 15); ctx.fillStyle = bg2; ctx.fill();
+      ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.font = `700 28px ${SANS}`;
+      const rightTxt = d.grade ? `${d.grade.name} ${d.score}/${d.max}` : `${d.score}/${d.max}`;
+      ctx.fillText(rightTxt, W - 64, y + 12);
       y += 62;
     });
 

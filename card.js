@@ -157,23 +157,28 @@
     ctx.font = `400 40px ${KAI}`; ctx.fillStyle = '#1d1d1bdd';
     wrap(ctx, `“${r.cls.tagline}”`, 96, 800, W - 400, 58, 3);
 
-    // 四道修为
-    // 分隔线
-    ctx.strokeStyle = '#1d1d1b33'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(96, 990); ctx.lineTo(W - 96, 990); ctx.stroke();
-    let y = 1060;
+    // 维度修为（自动适配 4 维或 5 维，有独立品阶时右侧亮出品阶名）
+    const isFive = r.dims.length >= 5;
+    ctx.strokeStyle = '#1d1d1b33'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(96, isFive ? 964 : 990); ctx.lineTo(W - 96, isFive ? 964 : 990); ctx.stroke();
+    let y = isFive ? 1020 : 1060;
+    const stepY = isFive ? 62 : 70;
     r.dims.forEach(d => {
-      ctx.fillStyle = '#b3261e'; ctx.font = `900 40px ${KAI}`; ctx.textAlign = 'center';
-      ctx.fillText(d.icon, 120, y + 14);
-      ctx.fillStyle = '#1d1d1b'; ctx.textAlign = 'left'; ctx.font = `700 34px ${KAI}`;
-      ctx.fillText(d.name, 170, y + 12);
+      ctx.fillStyle = '#b3261e'; ctx.font = `900 ${isFive ? 34 : 40}px ${KAI}`; ctx.textAlign = 'center';
+      ctx.fillText(d.icon, 118, y + 12);
+      ctx.fillStyle = '#1d1d1b'; ctx.textAlign = 'left'; ctx.font = `700 ${isFive ? 30 : 34}px ${KAI}`;
+      ctx.fillText(d.name, 156, y + 10);
       // 墨条
-      ctx.fillStyle = '#1d1d1b14'; ctx.fillRect(330, y - 10, 560, 22);
+      const barX = isFive ? 344 : 330;
+      const barW = d.grade ? (isFive ? 372 : 420) : 560;
+      ctx.fillStyle = '#1d1d1b14'; ctx.fillRect(barX, y - 10, barW, 20);
       ctx.fillStyle = '#1d1d1b'; ctx.globalAlpha = 0.85;
-      ctx.beginPath(); const bw = Math.max(24, 560 * d.pct);
-      ctx.moveTo(330, y - 12); ctx.lineTo(330 + bw, y - 6); ctx.lineTo(330 + bw - 8, y + 14); ctx.lineTo(330, y + 12); ctx.fill();
+      ctx.beginPath(); const bw = Math.max(22, barW * d.pct);
+      ctx.moveTo(barX, y - 12); ctx.lineTo(barX + bw, y - 6); ctx.lineTo(barX + bw - 8, y + 12); ctx.lineTo(barX, y + 10); ctx.fill();
       ctx.globalAlpha = 1;
-      ctx.textAlign = 'right'; ctx.font = `700 30px ${KAI}`; ctx.fillText(`${d.score}/${d.max}`, W - 96, y + 12);
-      y += 70;
+      ctx.textAlign = 'right'; ctx.font = `700 ${isFive ? 26 : 30}px ${KAI}`;
+      const rightTxt = d.grade ? `${d.grade.name} ${d.score}/${d.max}` : `${d.score}/${d.max}`;
+      ctx.fillText(rightTxt, W - 96, y + 10);
+      y += stepY;
     });
 
     ctx.textAlign = 'center'; ctx.fillStyle = '#1d1d1b88'; ctx.font = `400 24px ${KAI}`;

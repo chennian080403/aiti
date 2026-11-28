@@ -115,6 +115,8 @@
     else if (r.rank.next) nx.innerHTML = `再拿 <b>${r.rank.toNext}</b> ${esc(unit)}升到下一${quiz.id === 'xiuxian' ? '阶' : '段'}。<br><span class="dim">下一步：</span>${esc(r.rank.tier.next)}`;
     else nx.innerHTML = `已到顶。${esc(r.rank.tier.next)}`;
 
+    const dt = $('#r-dims-title');
+    if (dt) dt.textContent = quiz.dims.length === 5 ? '五卡明细' : '四维';
     const dimBox = $('#r-dims'); dimBox.innerHTML = '';
     const word = { L: '低', M: '中', H: '高' };
     r.dims.forEach(d => {

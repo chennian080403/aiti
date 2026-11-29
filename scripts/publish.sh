@@ -28,5 +28,9 @@ cd "$STAGE"
 git add -A
 if git diff --cached --quiet; then echo "· GitHub：没有改动"; else git commit -q -m "$MSG" && git push -q -u origin main && echo "✓ GitHub：已推送 $REPO"; fi
 
+if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] && [ -f "$HOME/Library/Preferences/.wrangler/config/default.toml" ]; then
+  CLOUDFLARE_API_TOKEN=$(python3 -c 'import re,pathlib; m=re.search(r"oauth_token\s*=\s*\"([^\"]+)\"", pathlib.Path.home().joinpath("Library/Preferences/.wrangler/config/default.toml").read_text()); print(m.group(1) if m else "")' 2>/dev/null || true)
+  [ -n "$CLOUDFLARE_API_TOKEN" ] && export CLOUDFLARE_API_TOKEN
+fi
 npx --yes wrangler@latest pages deploy "$STAGE" --project-name "$PROJECT" --branch main --commit-dirty=true --commit-message "$MSG" 2>&1 | grep -E "✨|Deployment complete|https://|ERROR|✘" || true
 echo "✓ 完成：https://aiti.huazaiai.dpdns.org"

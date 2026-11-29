@@ -1,5 +1,6 @@
 #!/bin/bash
-# 发布：校验 → 生成页面 → 推 GitHub 开源仓库 → 部署 Cloudflare Pages。
+# 发布：校验 → 生成页面 → 推 GitHub 开源仓库（自动触发 GitHub Pages 上线 https://aiti.huazaiai.com）。
+# 如本机已配置 Cloudflare Pages 令牌，顺带同步备用站点；未登录则自动跳过。
 # 用法：bash scripts/publish.sh "更新说明"
 # 维护者本机用：开源仓库的 git 历史放在 $AITI_PUBLISH_DIR（默认 ~/.cache/aiti-publish），源码目录本身不带 .git。
 set -euo pipefail
@@ -28,9 +29,8 @@ cd "$STAGE"
 git add -A
 if git diff --cached --quiet; then echo "· GitHub：没有改动"; else git commit -q -m "$MSG" && git push -q -u origin main && echo "✓ GitHub：已推送 $REPO"; fi
 
-if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] && [ -f "$HOME/Library/Preferences/.wrangler/config/default.toml" ]; then
-  CLOUDFLARE_API_TOKEN=$(python3 -c 'import re,pathlib; m=re.search(r"oauth_token\s*=\s*\"([^\"]+)\"", pathlib.Path.home().joinpath("Library/Preferences/.wrangler/config/default.toml").read_text()); print(m.group(1) if m else "")' 2>/dev/null || true)
-  [ -n "$CLOUDFLARE_API_TOKEN" ] && export CLOUDFLARE_API_TOKEN
+# 仅当显式提供 CLOUDFLARE_API_TOKEN 时顺带同步旧 Cloudflare Pages，避免 OAuth 过期报错
+if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then
+  npx --yes wrangler@latest pages deploy "$STAGE" --project-name "$PROJECT" --branch main --commit-dirty=true --commit-message "$MSG" 2>&1 | grep -E "✨|Deployment complete|https://|ERROR|✘" || true
 fi
-npx --yes wrangler@latest pages deploy "$STAGE" --project-name "$PROJECT" --branch main --commit-dirty=true --commit-message "$MSG" 2>&1 | grep -E "✨|Deployment complete|https://|ERROR|✘" || true
-echo "✓ 完成：https://aiti.huazaiai.dpdns.org"
+echo "✓ 完成：https://aiti.huazaiai.com"

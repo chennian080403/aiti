@@ -6,7 +6,7 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AI 战力测试 · AITI 段位 / AI 修仙境界</title>
-<meta name="description" content="两套好玩的 AI 水平测试：AITI 从青铜到王者测你的 AI 战力段位；AI 修仙测你的境界与流派。开源免费，不注册。">
+<meta name="description" content="两套好玩的 AI 水平测试：AITI 从青铜到神话测你的 AI 战力段位；AI 修仙测你的境界与流派。开源免费，不注册。">
 <style>
 /* 两套主题共用一份样式：.theme-esports（AITI 电竞暗色）、.theme-ink（修仙宣纸水墨） */
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -164,9 +164,9 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
 
     <a class="hub-card esports" href="#q=aiti">
       <h2>AITI · AI 战力段位</h2>
-      <p>金币定主段位，装备、背包、宠物各自独立评级。你是低配战神、氪金大冤种，还是传奇印钞帝国？</p>
+      <p>金币定主段位，装备、背包、宠物各自独立评级。你是低配战神、氪金大冤种，还是传奇金币帝国？</p>
       <div class="ladder">
-        <span style="background:#e0a36b">青铜</span><span style="background:#e6edf3">白银</span><span style="background:#ffe08a">黄金</span><span style="background:#7dd3fc">钻石</span><span style="background:#f0abfc">星耀</span><span style="background:#fde047">王者</span><span style="background:#fef08a">荣耀</span><span style="background:#fff7ed">传奇</span>
+        <span style="background:#e0a36b">青铜</span><span style="background:#e6edf3">白银</span><span style="background:#ffe08a">黄金</span><span style="background:#7dd3fc">钻石</span><span style="background:#f0abfc">大师</span><span style="background:#fde047">宗师</span><span style="background:#fef08a">传奇</span><span style="background:#fff7ed">神话</span>
       </div>
       <span class="go">开始测段位 →</span>
     </a>
@@ -418,7 +418,7 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
 
 </script>
 <script>
-/* AITI · AI 战力段位（游戏体系）：1 主段位（青铜→传奇王者 100★+，金币主导）+ 3 独立副卡（装备/背包/宠物）。改题目、改文案只改这个文件。 */
+/* AITI · AI 战力段位（游戏体系）：1 主段位（青铜→神话 100★+，金币主导）+ 3 独立副卡（装备/背包/宠物）。改题目、改文案只改这个文件。 */
 (function (root) {
   'use strict';
 
@@ -435,21 +435,21 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
     { key: 'diamond',   name: '钻石',     short: '钻石', title: '副业破局',       c1: '#7dd3fc', c2: '#4f46e5',
       desc: '已经跑出稳定产出：月净赚或等价替业务省/增收 ¥3千–1万，成果能打包交付。',
       next: '把个人手搓升级成多模态宠物产线，冲月净收益过万（或抵 1–2 个全职人工）。' },
-    { key: 'star',      name: '星耀',     short: '星耀', title: '副业过万',       c1: '#f0abfc', c2: '#9333ea',
+    { key: 'master',      name: '大师', short: '大师', title: '副业过万',       c1: '#f0abfc', c2: '#9333ea',
       desc: '副业或业务线已成型：AI 驱动月净收益 ≥¥1万（或累计 ≥¥10万 / 抵全职人工）。',
       next: '把获客、成交、交付至少 2 环做成自动 loop，做到人离开电脑 7 天不断档。' },
-    { key: 'king',      name: '最强王者', short: '王者', title: '主业闭环',       c1: '#fde047', c2: '#dc2626',
+    { key: 'grandmaster', name: '宗师', short: '宗师', title: '主业闭环',       c1: '#fde047', c2: '#dc2626',
       desc: '年净收益 ≥¥50万，核心业务至少 2 环自动运转，离开电脑 7 天照常进账。',
-      next: '把全套打法沉淀成可复制的军火库，冲 50★ 荣耀王者（A7 一人公司）。' },
-    { key: 'glory',     name: '荣耀王者', short: '荣耀', title: '一人公司 · A7',  c1: '#fef08a', c2: '#b91c1c',
+      next: '把全套打法沉淀成可复制的军火库，冲 50★ 传奇（A7 一人公司）。' },
+    { key: 'legend',      name: '传奇', short: '传奇', title: '一人公司 · A7',  c1: '#fef08a', c2: '#b91c1c',
       desc: '年净收益 ¥100万–500万（或服务 ≥1000 付费客户），休假 30 天系统照常获客进账。',
-      next: '放大商业杠杆或开源生态，冲 100★ 传奇王者（A8 千万级实绩）。' },
-    { key: 'legend',    name: '传奇王者', short: '传奇', title: '顶级实绩 · A8',  c1: '#fff7ed', c2: '#d97706',
+      next: '放大商业杠杆或开源生态，冲 100★ 神话（A8 千万级实绩）。' },
+    { key: 'mythic',      name: '神话', short: '神话', title: '顶级实绩 · A8',  c1: '#fff7ed', c2: '#d97706',
       desc: 'AI 核心业务年流水/净资产 ≥¥1000万（A8）且极少人力，或生态工具被 ≥10 万人高频用。',
-      next: '你已经是行业天花板，把这套印钞体系写进教科书吧。' },
+      next: '你已经是行业天花板，把这套 AI 商业体系写进教科书吧。' },
   ];
 
-  // 主段位阶梯（按金币分 0~27 落位，青铜~星耀分 III/II/I，王者之后按星数）
+  // 主段位阶梯（按金币分 0~27 落位，青铜~大师分 III/II/I，宗师之后按星数）
   const steps = [
     { min: 0,  tier: 0, sub: 'III' }, { min: 1,  tier: 0, sub: 'II' }, { min: 2,  tier: 0, sub: 'I' },
     { min: 4,  tier: 1, sub: 'III' }, { min: 5,  tier: 1, sub: 'II' }, { min: 6,  tier: 1, sub: 'I' },
@@ -541,7 +541,7 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
       '没专门花过钱，凑合用旧手机/旧电脑',
       '一万以内，配了台顺手的办公/性能本',
       '一万到五万，专门升级了内存、显卡或工作站',
-      '五万以上甚至十万级，硬件就是我的印钞机底座']),
+      '五万以上甚至十万级，硬件就是我的重装打金底座']),
 
     // 🎒 背包（5 题，满分 15：空包 → 军火库 / 三级杠杆）
     Q('b1', 'bag', '遇到一条特别好用的提示词或玩法，你通常怎么处理？', [
@@ -602,7 +602,7 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
       '有明确分工：便宜宠物干杂活批量跑，强力宠物做判断和把关',
       '业务核心环节已托管给宠物军团，出门一台手机就能遥控调度']),
 
-    // 🪙 金币与实战（9 题，满分 27：决定主段位青铜→传奇王者 100★+）
+    // 🪙 金币与实战（9 题，满分 27：决定主段位青铜→神话 100★+）
     Q('m1', 'gold', '说实在的，AI 现在每周能帮你实打实省下多少干活时间？', [
       '几乎没省，有时候光折腾提问比自己干还慢',
       '每周稳省 3 小时以上，已经能替我交出完整成品（写稿/做表/出图）',
@@ -675,7 +675,7 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
       '体系和宠物兵团都已成型', '光练兵不打仗，金币挂零'),
     C('ARMORY',  '满装宅神',       ['H', 'H', 'H', 'L'],
       '硬件、军火库、全模态宠物全拉满，技术吊打九成人，唯独差临门一脚变现。',
-      '除了金币，你已经是顶级玩家：算力强、家底厚、宠物军团能自动跑。你和王者之间不差任何技术，只差把成果打包标价卖出去。',
+      '除了金币，你已经是顶级玩家：算力强、家底厚、宠物军团能自动跑。你和宗师之间不差任何技术，只差把成果打包标价卖出去。',
       '三卡拉满，硬实力极强', '满级神装，却从不下掉钱的副本'),
     C('WORKER',  '提效打工人',     ['L', 'M', 'M', 'L'],
       '不搞副业不折腾硬件，但靠模板和 AI 宠物每天早下班两小时。',
@@ -695,7 +695,7 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
       '交付硬核，家底和装备双强', '太依赖亲力亲为，没跑出自动 loop'),
     C('SQUAD',   '产线指挥官',     ['M', 'H', 'H', 'M'],
       '资料库成型、全模态宠物跑顺，已经拿到稳定产出，正冲主业大闭环。',
-      '你的背包、宠物和业务收入正在同步爬坡，属于最稳健的实战派。把获客或交付再打通一环自动化，很快就能摸到王者门槛。',
+      '你的背包、宠物和业务收入正在同步爬坡，属于最稳健的实战派。把获客或交付再打通一环自动化，很快就能摸到宗师门槛。',
       '四维均衡向上，产线已跑顺', '商业杠杆还没彻底放开'),
     C('RAWGOLD', '裸装打金王',     ['L', 'L', 'L', 'H'],
       '破电脑、空背包、就一个普通 AI，硬靠商业嗅觉把大钱先赚到手了。',
@@ -717,16 +717,16 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
       '宠物军团 24 小时替你跑业务进账，短板在背包没沉淀，换套工具容易伤筋动骨。',
       '你已经尝到了“人睡觉、AI 赚钱”的甜头，自动化和金币都拉得很满。建议抓紧把经验沉淀进标准背包，别让赚钱机器绑死在单一工具上。',
       '真正跑通挂机进账', '知识库和 SOP 偏薄'),
-    C('TYCOON',  '重火印钞机',     ['H', 'M', 'H', 'H'],
+    C('TYCOON',  '重火打金机',     ['H', 'M', 'H', 'H'],
       '顶级硬件 + 满编宠物 + 稳定大额进账，火力全开，补齐军火库就能直接复制扩张。',
-      '你的算力、宠物兵团和真实进账全在一线水准，业务已经跑成重火力印钞机。把隐性经验打包成可复制、可售卖的军火库，就能直接冲向更高杠杆。',
+      '你的算力、宠物兵团和真实进账全在一线水准，业务已经跑成重火力产金引擎。把隐性经验打包成可复制、可售卖的军火库，就能直接冲向更高杠杆。',
       '算力、兵团、变现三强', '资产标准化还差最后一步'),
     C('ONECO',   '一人公司主理人', ['M', 'H', 'H', 'H'],
       '背包可复用、宠物跑闭环、进账稳如狗，一个人活成一支十人团队。',
       '不需要炫耀多夸张的机房，你用扎实的军火库 + 全模态挂机军团，已经把一人公司跑成了高利润现金牛。离传奇只差规模和生态的指数放大。',
       '结构最健康，一人抵一队', '可以开始考虑更高阶的生态杠杆'),
-    C('EMPEROR', '传奇印钞帝国',   ['H', 'H', 'H', 'H'],
-      '硬件、军火库、神兽帝国、真金白银四卡封顶——人在休假，系统在印钱。',
+    C('EMPEROR', '传奇金币帝国',   ['H', 'H', 'H', 'H'],
+      '硬件、军火库、神兽帝国、真金白银四卡封顶——人在休假，系统还在自动打金。',
       '四维全部拉满：顶配算力底座、三级杠杆军火库、全模态无人宠物帝国、叠加实打实的大额现金流。你是 AI 时代真正的规则制定者。',
       '四卡全满，无短板', '太强了，群里没人敢跟你比'),
   ];
@@ -748,7 +748,7 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
     },
   ];
 
-  // 主段位计算：金币主导（硬件装备绝不拖累段位），王者之后按王者荣耀星数规则 1~49★ / 50~99★ / 100★+
+  // 主段位计算：金币主导（硬件装备绝不拖累段位），宗师之后按星数 1~49★ / 50~99★ / 100★+
   function calcRank(s, total, answers, quiz) {
     const g = s.gold;
     let i = steps.length - 1;
@@ -756,7 +756,7 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
     const st = steps[i];
     const tier = tiers[st.tier];
 
-    // 计算王者星数（仅 tier >= 5）
+    // 计算高段星数（仅 tier >= 5）
     let stars = 0;
     if (st.stars) {
       const synergy = (s.bag / 15 + s.pet / 18) / 2; // 0~1，背包与宠物协同加星，硬件不拖后腿
@@ -775,9 +775,9 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
     if (highSupport && g < 12) {
       cap = { msg: '你的装备/背包/宠物已经拉到高配，但金币还没跑出稳定变现，主段位被锁在当前档位。' };
     } else if ((s.bag >= 11 || s.pet >= 13) && g >= 12 && g < 16) {
-      cap = { msg: '月净收益还没过万（或等价省下 1 个全职人工），被金币门槛卡在钻石，上不了星耀。' };
+      cap = { msg: '月净收益还没过万（或等价省下 1 个全职人工），被金币门槛卡在钻石，上不了大师。' };
     } else if ((s.bag >= 11 && s.pet >= 13) && g >= 16 && g < 20) {
-      cap = { msg: '还没跑通年入 50 万级主业闭环（离电脑 7 天不断档），被金币门槛卡在星耀，上不了王者。' };
+      cap = { msg: '还没跑通年入 50 万级主业闭环（离电脑 7 天不断档），被金币门槛卡在大师，上不了宗师。' };
     }
 
     const next = steps[i + 1] || null;
@@ -796,7 +796,7 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
     theme: 'esports',
     name: 'AITI',
     fullName: 'AITI · AI 战力段位',
-    slogan: '从青铜到传奇王者，1 个主段位 + 3 张独立副卡，测测你靠 AI 到底赚了多少',
+    slogan: '从青铜到神话，1 个主段位 + 3 张独立副卡，测测你靠 AI 到底赚了多少',
     intro: '24 道真实情景题 · 3 分钟 · 不注册 · 金币定段位，装备/背包/宠物独立评级',
     rankWord: '段位',
     classWord: '定位',
@@ -804,7 +804,7 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
     powerMax: 9999,
     levelCuts: [7, 12],
     centers: [3, 9, 15],
-    loading: ['正在盘点硬件装备…', '正在清点背包与宠物兵团…', '正在核算金币与王者星数…'],
+    loading: ['正在盘点硬件装备…', '正在清点背包与宠物兵团…', '正在核算金币与段位星数…'],
     other: { id: 'xiuxian', label: '换一套：测测你的 AI 修仙境界' },
     tiers, steps, dims, questions, classes, eggs, gates: [],
     calcRank, calcPower,
@@ -1031,7 +1031,7 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
       '还没靠 AI 赚过钱，也没替业务省下实打实的人力成本',
       '对外破零了：靠 AI 产物赚到第一笔真钱（≥ ¥100），或 ≥ 100 名外部用户在用',
       '已经稳定见钱：副业接单/卖产品，或老板业务里明确多出了业绩',
-      'AI 已经成为我的核心印钞引擎，稳定贡献大头利润']),
+      'AI 已经成为我的核心聚灵引擎，稳定贡献大头收益']),
     Q('d3', 'daoguo', '按近 3 个月算，AI 驱动的月均净收益（或等价省下的人力成本）在哪个档？', [
       '基本为 0，或者几百块零花钱',
       '月均 ¥3,000 – ¥10,000（抵半个到 1 个普通岗位）',
@@ -1113,14 +1113,14 @@ h1 { font-size: 34px; line-height: 1.25; font-weight: 900; letter-spacing: .5px;
       '极致性价比，系统与收益双强', '升级法宝还能再提一档速度'),
     C('SHUAISHOU', '甩手宗主', '甩', ['M', 'M', 'L', 'H', 'H'],
       '灵兽军团 24 小时替你挣钱，但家底没沉淀，换工具易伤筋动骨。',
-      '你已经尝到了「人在闭关、灵兽赚钱」的甜头，自动化和道果都拉得很满。抓紧把隐性经验收进标准储物袋，别让印钞机绑死在单一工具上。',
+      '你已经尝到了「人在闭关、灵兽干活」的甜头，自动化和道果都拉得很满。抓紧把隐性经验收进标准储物袋，别让聚宝盆绑死在单一工具上。',
       '真正跑通 24h 挂机进账', '储物袋偏薄，抗风险弱'),
     C('ZHONGHUO', '重火力大能', '火', ['H', 'H', 'M', 'H', 'H'],
       '顶级法宝 + 满血丹炉 + 满编灵兽 + 稳定大额道果，全线碾压。',
       '你的硬件算力、Token 火力、全模态兵团和真实进账全在一线水准。把打法彻底打包成可复制、可售卖的仙府军火库，就能直指宗门老祖。',
       '算力、火力、道果三强', '资产标准化还差最后一步'),
     C('LAOZU', '宗门老祖', '祖', ['H', 'H', 'H', 'H', 'H'],
-      '主修为与四副卡全线拉满——人在休假，整座仙宗在印钱。',
+      '主修为与四副卡全线拉满——人在休假，整座仙宗在产灵石。',
       '法宝、丹炉、储物袋、御兽栏、道果五维封顶：顶配算力底座、三级杠杆军火库、全模态无人神兽帝国、叠加实打实的大额现金流。',
       '五卡全满，无任何短板', '高处不胜寒，群里没人敢比'),
   ];
